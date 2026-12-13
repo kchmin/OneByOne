@@ -1,19 +1,10 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -32,15 +23,13 @@ const SWATCHES = [
 /** 디자인 값이 제대로 적용됐는지 눈으로 확인하는 화면 (/design) */
 export function DesignPage() {
   const [date, setDate] = useState<Date | undefined>(() => new Date())
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-8 p-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1>디자인 확인</h1>
-          <p className="text-muted-foreground">DESIGN.md의 값이 적용된 모습</p>
-        </div>
-        <ThemeToggle />
+      <header>
+        <h1>디자인 확인</h1>
+        <p className="text-muted-foreground">DESIGN.md의 값이 적용된 모습</p>
       </header>
 
       <section className="flex flex-col gap-3">
@@ -99,21 +88,21 @@ export function DesignPage() {
               <Checkbox id="done" defaultChecked />
               <Label htmlFor="done">끝난 할 일 보기</Label>
             </div>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="self-start">대화 상자 열기</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>할 일을 삭제할까요?</DialogTitle>
-                  <DialogDescription>삭제한 할 일은 되돌릴 수 없습니다.</DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <Button variant="secondary">취소</Button>
-                  <Button variant="destructive">삭제</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            <Button variant="outline" className="self-start" onClick={() => setIsConfirmOpen(true)}>
+              확인 대화 상자 열기
+            </Button>
+            <ConfirmDialog
+              open={isConfirmOpen}
+              title="할 일을 삭제할까요?"
+              description="삭제한 할 일은 되돌릴 수 없습니다."
+              confirmLabel="삭제"
+              isDestructive
+              onConfirm={() => {
+                setIsConfirmOpen(false)
+                toast("삭제했습니다.")
+              }}
+              onCancel={() => setIsConfirmOpen(false)}
+            />
           </div>
           <Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border" />
         </div>

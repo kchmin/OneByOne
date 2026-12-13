@@ -20,6 +20,8 @@
 - **디자인**: 기준은 루트의 `DESIGN.md`이고, 아래쪽 "OneByOne 적용" 절이 이 프로젝트의 규칙이다 (#40). shadcn/ui + Tailwind CSS 4, 글꼴은 Pretendard. 테마 값은 `frontend/src/index.css`. 화면을 만들거나 고치면 `/design`과 해당 화면을 어두운·밝은 테마로 띄워 확인한다. 기존 앱의 `styles.css`는 옮기지 않는다.
 - **백엔드**: Spring Boot 4.2, Java 21, Gradle (#2). 패키지는 `io.github.kchmin.onebyone` 아래에 기능별로 나눈다. 오류 응답은 `ApiError`(`code`, `message`, `fields`) 한 가지 형식이다.
 - **프론트엔드**: React 19, TypeScript, Vite, React Router (#3). 서버 호출은 `src/api`의 `api` 객체로만 한다. `@/`는 `src/`를 가리킨다.
+- **화면 틀** (#5): 메뉴와 주소는 `frontend/src/app/menu.ts`. 화면을 만들면 `src/App.tsx`에서 그 메뉴의 `PlaceholderPage`를 실제 화면으로 바꾸고 `menu.ts`의 이슈 번호를 지운다. shadcn/ui의 `CommandDialog`는 안쪽을 `Command`로 감싸야 한다.
+- **화면 확인**: 화면을 만들면 빌드만 보지 말고 백엔드와 개발 서버를 띄워 브라우저로 실제 동작과 콘솔 오류를 확인한다. 이 PC에는 `win/node_modules`의 playwright-core와 Edge가 있다.
 - **화면 라이브러리** (쓰는 화면을 만들 때 설치): dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 
 ## 아직 정하지 않은 사항

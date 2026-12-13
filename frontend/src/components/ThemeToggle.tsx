@@ -1,11 +1,11 @@
 import { Moon, Sun } from 'lucide-react'
-import { useTheme } from 'next-themes'
+import { useTheme } from '@/app/theme'
 import { Button } from '@/components/ui/button'
 
 /** 밝은 화면과 어두운 화면을 바꾼다. 고른 값은 브라우저에 저장된다. */
 export function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const isDark = resolvedTheme !== 'light'
+  const { theme, setTheme } = useTheme()
+  const isDark = theme === 'dark'
 
   return (
     <Button
