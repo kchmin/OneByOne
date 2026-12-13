@@ -84,6 +84,17 @@ export const api = {
   createMeeting: (patch: MeetingPatch) => http.post<Meeting>('/meetings', patch),
   updateMeeting: (id: number, patch: MeetingPatch) => http.patch<Meeting>(`/meetings/${id}`, patch),
   deleteMeeting: (id: number) => http.delete(`/meetings/${id}`),
+  /** 녹음을 시작한다. 한 번에 한 회의만 녹음할 수 있다. */
+  recStart: (id: number) => http.post<void>(`/meetings/${id}/recording/start`),
+  /** 녹음한 소리 조각(webm)을 보낸다. 빈 조각은 "아직 녹음 중"이라는 신호다. */
+  recAudioChunk: (id: number, chunk: Uint8Array) =>
+    http.post<void>(`/meetings/${id}/recording/audio`, chunk.length ? chunk : undefined),
+  /** 말 구간 하나(16kHz 한 채널 16비트 PCM)를 보낸다. 받아 적은 문장은 segment 이벤트로 온다. */
+  recSpeech: (id: number, startMs: number, endMs: number, pcm16: Uint8Array) =>
+    http.post<void>(`/meetings/${id}/recording/speech?startMs=${Math.round(startMs)}&endMs=${Math.round(endMs)}`, pcm16),
+  /** 녹음을 끝낸다. finalAudio는 재생 길이 정보를 바로잡은 녹음 파일 전체 */
+  recStop: (id: number, finalAudio: Uint8Array | null, durationMs: number) =>
+    http.post<Meeting>(`/meetings/${id}/recording/stop?durationMs=${Math.round(durationMs)}`, finalAudio ?? undefined),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

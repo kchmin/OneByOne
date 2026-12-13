@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/api'
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +15,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { AppConfig, SystemStatus } from '@/shared/types'
+import { getRecState, subscribeRec } from '@/meeting/recorder'
+import { getRecordingPrefs, saveRecordingPrefs } from '@/meeting/recordingPrefs'
+import type { AppConfig, AudioSource, SystemStatus } from '@/shared/types'
 
 const CLAUDE_MODELS = [
   ['claude-opus-5-5', 'Claude Opus 5.5 (기본)'],
@@ -57,11 +59,34 @@ export function SettingsDialog({ open, onClose }: Props) {
   )
 }
 
+/** 이 브라우저에서 고를 수 있는 마이크. 마이크를 한 번도 허용한 적이 없으면 이름 없이 온다. */
+function useMicrophones(): MediaDeviceInfo[] {
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([])
+  useEffect(() => {
+    let ignore = false
+    navigator.mediaDevices
+      ?.enumerateDevices()
+      .then((devices) => !ignore && setMics(devices.filter((device) => device.kind === 'audioinput' && device.deviceId)))
+      .catch(() => undefined)
+    return () => {
+      ignore = true
+    }
+  }, [])
+  return mics
+}
+
+/** 마이크 목록에서 "기본 마이크"를 뜻하는 값 (Select는 빈 문자열을 값으로 쓸 수 없다) */
+const DEFAULT_MIC = 'default-mic'
+
 function SettingsBody({ onClose }: { onClose: () => void }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [form, setForm] = useState<AppConfig | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [prefs, setPrefs] = useState(getRecordingPrefs)
+  const mics = useMicrophones()
+  // 녹음 중에는 설정을 바꿀 수 없다. (서버도 거절한다.)
+  const isLocked = useSyncExternalStore(subscribeRec, getRecState).phase !== 'idle'
   const [isTesting, setIsTesting] = useState(false)
   const [tested, setTested] = useState<{ ok: boolean; message: string } | null>(null)
 
@@ -99,6 +124,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
     setError(null)
     try {
       const nextStatus = await api.setConfig(form)
+      saveRecordingPrefs(prefs)
       // 입력한 API 키가 화면 쪽에 남지 않도록, 저장된 설정을 다시 받는다.
       const config = await api.getConfig()
       setLoaded({ config, status: nextStatus })
@@ -118,6 +144,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
     setError(null)
     try {
       const nextStatus = await api.setConfig(form)
+      saveRecordingPrefs(prefs)
       const config = await api.getConfig()
       setLoaded({ config, status: nextStatus })
       setForm(config)
@@ -163,6 +190,54 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
 
         <Section title="녹음과 음성 인식">
           <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="녹음할 소리 (이 브라우저)" htmlFor="audio-source">
+              <Select
+                value={prefs.audioSource}
+                onValueChange={(audioSource) => setPrefs({ ...prefs, audioSource: audioSource as AudioSource })}
+              >
+                <SelectTrigger id="audio-source" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="mic">마이크 (회의실에서 직접 녹음)</SelectItem>
+                  <SelectItem value="both">마이크 + PC 소리 (화상회의: 내 목소리와 상대방 목소리 모두)</SelectItem>
+                  <SelectItem value="system">PC에서 재생되는 소리만 (동영상 등)</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="마이크 (이 브라우저)" htmlFor="mic-device">
+              <Select
+                value={prefs.micDeviceId || DEFAULT_MIC}
+                disabled={prefs.audioSource === 'system'}
+                onValueChange={(value) => setPrefs({ ...prefs, micDeviceId: value === DEFAULT_MIC ? '' : value })}
+              >
+                <SelectTrigger id="mic-device" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={DEFAULT_MIC}>기본 마이크</SelectItem>
+                  {/* 저장해 둔 마이크가 지금 목록에 없어도 고른 값은 보여 준다. */}
+                  {prefs.micDeviceId && !mics.some((mic) => mic.deviceId === prefs.micDeviceId) && (
+                    <SelectItem value={prefs.micDeviceId}>저장해 둔 마이크</SelectItem>
+                  )}
+                  {mics
+                    .filter((mic) => mic.deviceId !== 'default' && mic.deviceId !== 'communications')
+                    .map((mic, index) => (
+                      <SelectItem key={mic.deviceId} value={mic.deviceId}>
+                        {mic.label || `마이크 ${index + 1}`}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            {prefs.audioSource !== 'mic' && (
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                PC 소리는 녹음을 시작할 때 브라우저가 띄우는 화면 공유 창에서 화면(전체 화면)을 고르고 "시스템 오디오도
+                공유"를 켜야 녹음됩니다. Windows의 Chrome과 Edge에서 됩니다.
+                {prefs.audioSource === 'both' &&
+                  ' 이어폰이나 헤드셋 사용을 권장합니다. 스피커로 들으면 상대방 목소리가 마이크에도 다시 들어가 겹쳐 녹음됩니다.'}
+              </p>
+            )}
             <Field label="회의 언어" htmlFor="stt-language">
               <Select value={form.stt.language} onValueChange={(language) => setForm({ ...form, stt: { language } })}>
                 <SelectTrigger id="stt-language" className="w-full">
@@ -308,7 +383,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="secondary"
-              disabled={isTesting || isSaving}
+              disabled={isTesting || isSaving || isLocked}
               title="지금 입력한 설정을 저장한 뒤 짧게 한 번 불러 봅니다"
               onClick={() => void handleTest()}
             >
@@ -329,9 +404,10 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         </Section>
       </div>
 
-      <DialogFooter className="mx-0 mb-0 p-4">
+      <DialogFooter className="mx-0 mb-0 items-center p-4">
+        {isLocked && <span className="mr-auto text-xs text-warning">녹음 중에는 설정을 바꿀 수 없습니다.</span>}
         <Button variant="secondary" onClick={onClose}>닫기</Button>
-        <Button disabled={isSaving || isTesting} onClick={() => void handleSave()}>{isSaving ? '저장 중…' : '저장'}</Button>
+        <Button disabled={isSaving || isTesting || isLocked} onClick={() => void handleSave()}>{isSaving ? '저장 중…' : '저장'}</Button>
       </DialogFooter>
     </>
   )

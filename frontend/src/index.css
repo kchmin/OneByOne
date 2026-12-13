@@ -967,3 +967,29 @@
   margin: 12px 0;
   border-color: var(--border);
 }
+
+/* 녹음 표시 점. 녹음 중(live)에는 깜빡인다. */
+.rec-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--destructive);
+}
+button:not(.text-destructive) > .rec-dot {
+  background: currentColor;
+}
+.rec-dot.live {
+  animation: rec-blink 1.2s ease-in-out infinite;
+}
+@keyframes rec-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot.live {
+    animation: none;
+  }
+}

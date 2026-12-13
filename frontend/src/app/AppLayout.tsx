@@ -1,5 +1,5 @@
 import { Search, Settings } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import {
@@ -16,6 +16,9 @@ import {
   SidebarProvider,
   SidebarTrigger
 } from '@/components/ui/sidebar'
+import { toast } from 'sonner'
+import { formatClock } from '@/meeting/format'
+import { clearRecError, getRecState, subscribeRec } from '@/meeting/recorder'
 import type { SearchResult } from '@/shared/types'
 import { EventDialog } from '@/work/EventDialog'
 import { TaskDialog } from '@/work/TaskDialog'
@@ -54,6 +57,23 @@ export function AppLayout() {
   const openTask = work.tasks.find((task) => task.id === openTaskId) ?? null
   const openEvent = work.events.find((event) => event.id === openEventId) ?? null
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const rec = useSyncExternalStore(subscribeRec, getRecState)
+  const isRecording = rec.phase !== 'idle'
+
+  // 녹음을 시작하지 못했거나 도중에 끊겼으면 알린다.
+  useEffect(() => {
+    if (!rec.error) return
+    toast.error(rec.error)
+    clearRecError()
+  }, [rec.error])
+
+  // 녹음 중에 창을 닫거나 새로 고치면 녹음이 끊기므로 브라우저가 한 번 물어보게 한다.
+  useEffect(() => {
+    if (!isRecording) return
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [isRecording])
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const status = useServerStatus()
   const current = MENU.find((item) => isCurrent(item.path, pathname))
@@ -101,6 +121,20 @@ export function AppLayout() {
                     <kbd className="ml-auto font-mono text-xs text-subtle-foreground">Ctrl K</kbd>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                {isRecording && rec.meetingId !== null && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      tooltip="녹음 중인 회의로 가기"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => void navigate(`/meetings/${rec.meetingId}`)}
+                    >
+                      <span className={`rec-dot mx-1 ${rec.phase === 'recording' ? 'live' : ''}`} />
+                      <span className="tabular-nums" data-nav-rec>
+                        녹음 중 {formatClock(rec.elapsedMs)}
+                      </span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

@@ -30,12 +30,17 @@ export const errorMessage = (error: unknown) =>
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   // 파일을 올릴 때는 FormData를 그대로 보낸다. Content-Type은 브라우저가 정한다.
   const isForm = body instanceof FormData
+  // 녹음한 소리는 바이트 그대로 보낸다.
+  const isBytes = body instanceof Uint8Array
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined || isForm ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body)
+      headers:
+        body === undefined || isForm
+          ? undefined
+          : { 'Content-Type': isBytes ? 'application/octet-stream' : 'application/json' },
+      body: body === undefined ? undefined : isForm ? body : isBytes ? (body as BodyInit) : JSON.stringify(body)
     })
   } catch {
     throw new ApiError(0, { code: 'network', message: '서버에 연결할 수 없습니다.', fields: {} })

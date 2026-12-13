@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.kchmin.onebyone.common.BadRequestException;
+import io.github.kchmin.onebyone.meeting.RecordingService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,13 +26,15 @@ public class SettingsController {
 
 	private final SettingsStore store;
 	private final StatusService statusService;
+	private final RecordingService recording;
 	private final String datasourceUrl;
 	private final String datasourceUser;
 
-	public SettingsController(SettingsStore store, StatusService statusService,
+	public SettingsController(SettingsStore store, StatusService statusService, RecordingService recording,
 			@Value("${spring.datasource.url}") String datasourceUrl,
 			@Value("${spring.datasource.username}") String datasourceUser) {
 		this.store = store;
+		this.recording = recording;
 		this.statusService = statusService;
 		this.datasourceUrl = datasourceUrl;
 		this.datasourceUser = datasourceUser;
@@ -87,6 +90,9 @@ public class SettingsController {
 		}
 		if (!isHttpUrl(request.ollama().url())) {
 			throw new BadRequestException("Ollama 주소는 http:// 또는 https://로 시작해야 합니다.");
+		}
+		if (recording.recordingMeetingId().isPresent()) {
+			throw new BadRequestException("녹음 중에는 설정을 바꿀 수 없습니다.");
 		}
 		String newKey = request.ai().claudeKey() == null ? "" : request.ai().claudeKey().trim();
 		String key = newKey.isEmpty() ? store.get().ai().claudeKey() : newKey;

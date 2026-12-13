@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.kchmin.onebyone.attachment.AttachmentService;
+import io.github.kchmin.onebyone.common.BadRequestException;
 import io.github.kchmin.onebyone.common.NotFoundException;
 import io.github.kchmin.onebyone.common.Patch;
 import tools.jackson.databind.JsonNode;
@@ -27,9 +28,11 @@ public class MeetingService {
 	private final MeetingReader reader;
 	private final JdbcTemplate jdbc;
 	private final AttachmentService attachments;
+	private final RecordingService recording;
 
 	public MeetingService(MeetingRepository meetings, MeetingReader reader, JdbcTemplate jdbc,
-			AttachmentService attachments) {
+			AttachmentService attachments, RecordingService recording) {
+		this.recording = recording;
 		this.meetings = meetings;
 		this.reader = reader;
 		this.jdbc = jdbc;
@@ -105,12 +108,36 @@ public class MeetingService {
 	 */
 	@Transactional
 	public void delete(Integer id) {
-		if (!meetings.existsById(id)) {
+		if (recording.recordingMeetingId().filter(id::equals).isPresent()) {
+			throw new BadRequestException("녹음 중인 회의는 삭제할 수 없습니다.");
+		}
+		Meeting meeting = meetings.findById(id).orElse(null);
+		if (meeting == null) {
 			return;
 		}
-		meetings.deleteById(id);
+		String audioPath = meeting.getAudioPath();
+		meetings.delete(meeting);
 		meetings.flush();
 		attachments.removeOwner("meeting", id);
+		deleteRecorded(audioPath);
+	}
+
+	/**
+	 * 웹에서 녹음한 파일을 지운다. 기존 앱이 PC에 저장한 녹음 파일은 건드리지 않는다(첨부 파일과 같은 방침).
+	 * 파일 이름의 앞머리로 구분한다.
+	 */
+	private static void deleteRecorded(String audioPath) {
+		if (audioPath == null || audioPath.isBlank()) {
+			return;
+		}
+		try {
+			Path path = Path.of(audioPath);
+			if (path.getFileName().toString().startsWith(RecordingService.FILE_PREFIX)) {
+				Files.deleteIfExists(path);
+			}
+		} catch (InvalidPathException | java.io.IOException ex) {
+			// 파일을 지우지 못해도 회의는 지워진다.
+		}
 	}
 
 	@Transactional(readOnly = true)

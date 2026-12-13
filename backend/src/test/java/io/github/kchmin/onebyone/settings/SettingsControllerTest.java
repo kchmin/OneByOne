@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.hamcrest.Matchers;
+import io.github.kchmin.onebyone.meeting.RecordingService;
 import io.github.kchmin.onebyone.realtime.EventHub;
 import io.github.kchmin.onebyone.stt.SttEngine;
 import org.junit.jupiter.api.DisplayName;
@@ -53,6 +54,9 @@ class SettingsControllerTest {
 
 	@MockitoBean
 	private OllamaClient ollama;
+
+	@MockitoBean
+	private RecordingService recording;
 
 	private static String body(String provider, String key, String language, String url) {
 		return """

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Square } from 'lucide-react'
 import Markdown from 'react-markdown'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/api'
@@ -11,8 +12,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatTime, toLocalInput } from '@/lib/dates'
-import type { Meeting, MeetingPatch } from '@/shared/types'
+import type { Meeting, MeetingPatch, Segment } from '@/shared/types'
 import { formatClock, speakerLabel } from './format'
+import { getRecState, startRecording, stopRecording, subscribeRec, togglePause } from './recorder'
+import { getRecordingPrefs } from './recordingPrefs'
+import { useSttStatus } from './useSttStatus'
 
 type Props = {
   id: number
@@ -26,6 +30,12 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   const [people, setPeople] = useState<string[]>([])
   const [isDeleting, setIsDeleting] = useState(false)
   const audio = useRef<HTMLAudioElement>(null)
+  const rec = useSyncExternalStore(subscribeRec, getRecState)
+  const stt = useSttStatus()
+  /** 녹음을 시작할 때 고른 소리 (녹음 줄의 안내에 쓴다) */
+  const [audioSource, setAudioSource] = useState(() => getRecordingPrefs().audioSource)
+  /** 발언 기록의 끝. 녹음 중에 새 문장이 오면 여기까지 내린다. */
+  const transcriptEnd = useRef<HTMLDivElement>(null)
   /** 이 화면에서 회의를 지우는 중. 지웠다는 알림을 받고 다시 읽지 않게 한다. */
   const isRemoving = useRef(false)
 
@@ -48,11 +58,27 @@ export function MeetingDetail({ id, onDeleted }: Props) {
     const unsubscribe = subscribe<{ id: number }>('meetingChanged', (changed) => {
       if (changed.id === id && !isRemoving.current) void reload()
     })
+    // 녹음 중에 받아 적은 문장
+    const offSegment = subscribe<Segment>('segment', (segment) => {
+      if (segment.meetingId !== id) return
+      setMeeting((current) =>
+        current && !current.segments.some((item) => item.id === segment.id)
+          ? { ...current, segments: [...current.segments, segment] }
+          : current
+      )
+    })
     return () => {
       clearTimeout(timer)
       unsubscribe()
+      offSegment()
     }
   }, [id, reload])
+
+  const segmentCount = meeting?.segments.length ?? 0
+  const isRecordingHere = rec.meetingId === id && rec.phase !== 'idle'
+  useEffect(() => {
+    if (isRecordingHere && segmentCount > 0) transcriptEnd.current?.scrollIntoView({ block: 'nearest' })
+  }, [isRecordingHere, segmentCount])
 
   if (meeting === undefined) return <p className="p-6 text-muted-foreground">불러오는 중…</p>
   if (meeting === null) return <p className="p-6 text-muted-foreground">회의를 찾을 수 없습니다.</p>
@@ -87,6 +113,46 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   }
 
   const canPlay = meeting.hasAudio && meeting.status === 'done'
+  const isRecordingElsewhere = rec.phase !== 'idle' && rec.meetingId !== id
+  const canRecord = !meeting.hasAudio && meeting.segments.length === 0
+  const isRecActive = rec.phase === 'recording' || rec.phase === 'paused'
+
+  const handleStart = async () => {
+    const prefs = getRecordingPrefs()
+    setAudioSource(prefs.audioSource)
+    try {
+      await startRecording(id, prefs)
+      await reload()
+    } catch {
+      // 오류 내용은 녹음 상태를 통해 화면 틀이 알린다.
+    }
+  }
+
+  const handleStop = async () => {
+    try {
+      const result = await stopRecording()
+      if (result) setMeeting(result)
+    } catch (cause) {
+      toast.error(errorMessage(cause))
+    }
+  }
+
+  const recNote =
+    rec.phase === 'starting'
+      ? '녹음 준비 중…'
+      : rec.phase === 'paused'
+        ? '일시정지됨'
+        : rec.phase === 'stopping'
+          ? '남은 발언을 받아 적고 저장하는 중…'
+          : stt.state === 'starting'
+            ? '음성 인식 엔진 준비 중…'
+            : stt.state === 'error'
+              ? `음성 인식 오류: ${stt.error ?? ''}`
+              : stt.state === 'ready' && audioSource === 'system'
+                ? 'PC에서 재생되는 소리를 녹음하는 중'
+                : stt.state === 'ready' && audioSource === 'both'
+                  ? '마이크와 PC 소리를 함께 녹음하는 중'
+                  : ''
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-4 p-6">
@@ -99,7 +165,13 @@ export function MeetingDetail({ id, onDeleted }: Props) {
             value={meeting.title}
             onCommit={(title) => void handleUpdate({ title })}
           />
-          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setIsDeleting(true)}>
+          <Button
+            variant="ghost"
+            className="text-destructive hover:text-destructive"
+            disabled={isRecordingHere}
+            title={isRecordingHere ? '녹음 중인 회의는 삭제할 수 없습니다.' : undefined}
+            onClick={() => setIsDeleting(true)}
+          >
             삭제
           </Button>
         </div>
@@ -149,14 +221,50 @@ export function MeetingDetail({ id, onDeleted }: Props) {
         </div>
       </header>
 
-      <section aria-label="녹음" className="flex min-h-12 flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-2">
-        <span className="font-semibold">녹음본</span>
-        {canPlay ? (
-          <audio ref={audio} className="h-9 min-w-64 flex-1" controls preload="metadata" src={api.meetingAudioUrl(id)} />
+      <section
+        aria-label="녹음"
+        className={`flex min-h-12 flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-2 ${isRecordingHere ? 'border-destructive/50' : ''}`}
+      >
+        {isRecordingHere ? (
+          <>
+            <span className={`rec-dot ${rec.phase === 'recording' ? 'live' : ''}`} />
+            <span className="font-semibold tabular-nums" data-rec-time>{formatClock(rec.elapsedMs)}</span>
+            <div className="h-1.5 w-32 overflow-hidden rounded-full bg-secondary" role="meter" aria-label="소리 크기">
+              <div className="h-full bg-success transition-[width] duration-100" style={{ width: `${Math.round(rec.level * 100)}%` }} />
+            </div>
+            <span className="text-muted-foreground" data-rec-note>{recNote}</span>
+            <div className="flex-1" />
+            <Button variant="secondary" disabled={!isRecActive} onClick={togglePause}>
+              {rec.phase === 'paused' ? '다시 녹음' : '일시정지'}
+            </Button>
+            <Button variant="destructive" disabled={!isRecActive} onClick={() => void handleStop()}>
+              <Square className="fill-current" />
+              녹음 종료
+            </Button>
+          </>
+        ) : canRecord ? (
+          <>
+            <Button disabled={isRecordingElsewhere} onClick={() => void handleStart()}>
+              <span className="rec-dot" />
+              녹음 시작
+            </Button>
+            <span className="text-muted-foreground">
+              {isRecordingElsewhere
+                ? '다른 회의를 녹음하고 있습니다.'
+                : '녹음을 시작하면 발언이 실시간으로 기록됩니다.'}
+            </span>
+          </>
         ) : (
-          <span className="text-muted-foreground">
-            {meeting.status === 'recording' ? '녹음하고 있습니다.' : '녹음 파일이 없습니다.'}
-          </span>
+          <>
+            <span className="font-semibold">녹음본</span>
+            {canPlay ? (
+              <audio ref={audio} className="h-9 min-w-64 flex-1" controls preload="metadata" src={api.meetingAudioUrl(id)} />
+            ) : (
+              <span className="text-muted-foreground">
+                {meeting.status === 'recording' ? '녹음하고 있습니다.' : '녹음 파일이 없습니다.'}
+              </span>
+            )}
+          </>
         )}
       </section>
 
@@ -193,6 +301,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
                 </span>
               </div>
             ))}
+            <div ref={transcriptEnd} />
           </div>
         </section>
 
