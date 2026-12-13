@@ -48,6 +48,12 @@ class TaskApiTest {
 	private MockMvc mvc;
 
 	@Autowired
+	private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+	@Autowired
+	private jakarta.persistence.EntityManager entityManager;
+
+	@Autowired
 	private TaskRepository tasks;
 
 	@Autowired
@@ -221,5 +227,29 @@ class TaskApiTest {
 		// 중요도 -1(낮음, 녹색)은 올바른 값이다.
 		update(id, "{\"priority\":-1}").andExpect(status().isOk()).andExpect(jsonPath("$.priority").value(-1));
 		update(2147483000, "{\"title\":\"x\"}").andExpect(status().isNotFound());
+	}
+
+	@Test
+	@DisplayName("날짜와 시각은 DB에 적힌 글자 그대로 저장되고 읽힌다 (시간대에 따라 바뀌지 않는다)")
+	void dateAndTime_storedAsWritten() throws Exception {
+		int id = createdId("{\"title\":\"시각\",\"startDate\":\"2026-12-30\",\"dueDate\":\"2026-12-31\","
+				+ "\"startTime\":\"14:00\",\"endTime\":\"23:30\",\"remindAt\":\"2026-12-31T05:00:00Z\"}");
+		entityManager.flush();
+
+		// 기존 앱과 같은 값이 DB에 들어가야 한다.
+		java.util.Map<String, Object> row = jdbc.queryForMap("select start_date::text as start_date, due_date::text as due_date, "
+				+ "start_time::text as start_time, end_time::text as end_time, "
+				+ "(remind_at at time zone 'UTC')::text as remind_at from tasks where id = ?", id);
+		org.assertj.core.api.Assertions.assertThat(row).containsEntry("start_date", "2026-12-30").containsEntry("due_date", "2026-12-31")
+				.containsEntry("start_time", "14:00:00").containsEntry("end_time", "23:30:00")
+				.containsEntry("remind_at", "2026-12-31 05:00:00");
+
+		// 기존 앱이 적어 둔 값도 그대로 읽혀야 한다.
+		jdbc.update("update tasks set start_time = '09:15', end_time = '00:30', due_date = '2027-01-01', "
+				+ "remind_at = '2027-01-01 09:00:00+09' where id = ?", id);
+		entityManager.clear();
+		mvc.perform(get("/api/tasks/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.startTime").value("09:15"))
+				.andExpect(jsonPath("$.endTime").value("00:30")).andExpect(jsonPath("$.dueDate").value("2027-01-01"))
+				.andExpect(jsonPath("$.remindAt").value("2027-01-01T00:00:00Z"));
 	}
 }
