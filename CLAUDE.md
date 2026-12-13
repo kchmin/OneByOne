@@ -45,6 +45,7 @@
 - **글쓰기 모델** (#22): 글을 쓰는 기능은 모두 `ai/AiService.generate(GenerateRequest)`를 쓴다(쓰는 중인 글은 `onText`, 멈추기는 `Cancel`, 실패는 `AiException`의 메시지를 그대로 보여 준다). Claude는 공식 Java SDK로 부르고, 테스트는 `onebyone.claude.url`로 가짜 서버를 쓴다. 실제 모델을 부르는 테스트는 만들지 않는다.
 - **음성 인식** (#23): `stt/SttEngine`이 whisper-server를 직접 띄운다(기존 앱과 같은 방식). 엔진 폴더는 `ONEBYONE_ENGINE_DIR`(기본은 `데이터 폴더/engine`)이고, 이 PC에서 실제 엔진으로 확인할 때는 기존 앱의 `win/engine`을 가리키게 한다(읽기만 한다). 서버를 강제로 끄면 엔진(whisper-server)이 남으므로, 확인이 끝나면 내가 띄운 엔진이 남았는지 보고 그것만 끈다. 상태가 바뀌면 `sttState` 이벤트를 보낸다.
 - **녹음** (#24): 화면은 `meeting/recorder.ts`(녹음 상태는 `useSyncExternalStore(subscribeRec, getRecState)`), 서버는 `meeting/RecordingService`. 녹음할 소리와 마이크는 브라우저에 저장한다(`meeting/recordingPrefs.ts`). 브라우저로 확인할 때는 **먼저 설정의 녹음 파일 저장 폴더를 임시 폴더로 바꾼다**(기본값이 기존 앱의 녹음 폴더다). 마이크 대신 소리 파일을 넣으려면 Edge를 `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=파일.wav`로 띄운다. 받아 적은 문장은 `segment` 이벤트로 온다.
+- **녹음 파일 가져오기** (#25): 서버는 `meeting/ImportService`(ffmpeg는 `엔진 폴더/ffmpeg/ffmpeg.exe`), 상태는 `import` 이벤트. 말 구간 자르기는 화면(`meeting/segmenter.ts`)과 서버(`stt/Segmenter`)에 같은 규칙으로 있으므로 한쪽을 바꾸면 다른 쪽도 바꾼다. ffmpeg가 필요한 테스트는 `ONEBYONE_ENGINE_DIR`을 줘야 돈다.
 
 ## 아직 정하지 않은 사항
 

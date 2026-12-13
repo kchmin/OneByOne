@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatTime, toLocalInput } from '@/lib/dates'
-import type { Meeting, MeetingPatch, Segment } from '@/shared/types'
+import type { ImportState, Meeting, MeetingPatch, Segment } from '@/shared/types'
 import { formatClock, speakerLabel } from './format'
 import { getRecState, startRecording, stopRecording, subscribeRec, togglePause } from './recorder'
 import { getRecordingPrefs } from './recordingPrefs'
@@ -31,6 +31,8 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   const [isDeleting, setIsDeleting] = useState(false)
   const audio = useRef<HTMLAudioElement>(null)
   const rec = useSyncExternalStore(subscribeRec, getRecState)
+  /** 가져온 녹음 파일의 처리 상태 */
+  const [importState, setImportState] = useState<ImportState | null>(null)
   const stt = useSttStatus()
   /** 녹음을 시작할 때 고른 소리 (녹음 줄의 안내에 쓴다) */
   const [audioSource, setAudioSource] = useState(() => getRecordingPrefs().audioSource)
@@ -58,7 +60,15 @@ export function MeetingDetail({ id, onDeleted }: Props) {
     const unsubscribe = subscribe<{ id: number }>('meetingChanged', (changed) => {
       if (changed.id === id && !isRemoving.current) void reload()
     })
-    // 녹음 중에 받아 적은 문장
+    let ignore = false
+    api.getImportState(id).then(
+      (state) => !ignore && setImportState((current) => current ?? state),
+      () => undefined
+    )
+    const offImport = subscribe<ImportState>('import', (state) => {
+      if (state.meetingId === id) setImportState(state)
+    })
+    // 녹음 중이거나 가져온 파일에서 받아 적은 문장
     const offSegment = subscribe<Segment>('segment', (segment) => {
       if (segment.meetingId !== id) return
       setMeeting((current) =>
@@ -71,14 +81,18 @@ export function MeetingDetail({ id, onDeleted }: Props) {
       clearTimeout(timer)
       unsubscribe()
       offSegment()
+      offImport()
+      ignore = true
     }
   }, [id, reload])
 
   const segmentCount = meeting?.segments.length ?? 0
   const isRecordingHere = rec.meetingId === id && rec.phase !== 'idle'
+  /** 가져온 파일을 받아 적는 중 (재생용 파일도 아직 만들어지는 중) */
+  const isTranscribingFile = importState?.phase === 'waiting' || importState?.phase === 'transcribing'
   useEffect(() => {
-    if (isRecordingHere && segmentCount > 0) transcriptEnd.current?.scrollIntoView({ block: 'nearest' })
-  }, [isRecordingHere, segmentCount])
+    if ((isRecordingHere || isTranscribingFile) && segmentCount > 0) transcriptEnd.current?.scrollIntoView({ block: 'nearest' })
+  }, [isRecordingHere, isTranscribingFile, segmentCount])
 
   if (meeting === undefined) return <p className="p-6 text-muted-foreground">불러오는 중…</p>
   if (meeting === null) return <p className="p-6 text-muted-foreground">회의를 찾을 수 없습니다.</p>
@@ -112,7 +126,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
     audio.current.play().catch(() => undefined)
   }
 
-  const canPlay = meeting.hasAudio && meeting.status === 'done'
+  const canPlay = meeting.hasAudio && meeting.status === 'done' && !isTranscribingFile
   const isRecordingElsewhere = rec.phase !== 'idle' && rec.meetingId !== id
   const canRecord = !meeting.hasAudio && meeting.segments.length === 0
   const isRecActive = rec.phase === 'recording' || rec.phase === 'paused'
@@ -168,8 +182,14 @@ export function MeetingDetail({ id, onDeleted }: Props) {
           <Button
             variant="ghost"
             className="text-destructive hover:text-destructive"
-            disabled={isRecordingHere}
-            title={isRecordingHere ? '녹음 중인 회의는 삭제할 수 없습니다.' : undefined}
+            disabled={isRecordingHere || isTranscribingFile}
+            title={
+              isRecordingHere
+                ? '녹음 중인 회의는 삭제할 수 없습니다.'
+                : isTranscribingFile
+                  ? '녹음 파일을 처리하는 중에는 삭제할 수 없습니다.'
+                  : undefined
+            }
             onClick={() => setIsDeleting(true)}
           >
             삭제
@@ -254,6 +274,28 @@ export function MeetingDetail({ id, onDeleted }: Props) {
                 : '녹음을 시작하면 발언이 실시간으로 기록됩니다.'}
             </span>
           </>
+        ) : isTranscribingFile ? (
+          <>
+            <span className="font-semibold">녹음 파일 처리 중</span>
+            <div
+              className="h-1.5 w-56 overflow-hidden rounded-full bg-secondary"
+              role="progressbar"
+              aria-label="받아 적기 진행률"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round((importState?.progress ?? 0) * 100)}
+            >
+              <div
+                className="h-full bg-primary transition-[width] duration-300"
+                style={{ width: `${Math.round((importState?.progress ?? 0) * 100)}%` }}
+              />
+            </div>
+            <span className="text-muted-foreground" data-import-note>
+              {importState?.phase === 'waiting'
+                ? '앞선 파일을 처리한 뒤 시작합니다.'
+                : `발언을 받아 적는 중… ${Math.round((importState?.progress ?? 0) * 100)}%`}
+            </span>
+          </>
         ) : (
           <>
             <span className="font-semibold">녹음본</span>
@@ -267,6 +309,11 @@ export function MeetingDetail({ id, onDeleted }: Props) {
           </>
         )}
       </section>
+      {importState?.phase === 'error' && (
+        <p role="alert" className="rounded-lg border border-destructive/50 px-4 py-2 text-destructive">
+          녹음 파일을 처리하지 못했습니다. {importState.error}
+        </p>
+      )}
 
       <div className="grid min-h-72 flex-1 gap-4 lg:grid-cols-2">
         <section aria-label="발언 기록" className="flex min-h-0 flex-col rounded-lg border bg-card">

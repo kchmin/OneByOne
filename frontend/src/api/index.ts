@@ -4,16 +4,17 @@ import type {
   AttachmentOwner,
   CalendarEvent,
   EventPatch,
+  ImportState,
   Meeting,
   MeetingPatch,
   MeetingSummary,
-  SearchResult,
-  ScrumLog,
-  ScrumLogPatch,
-  Sprint,
-  SprintPatch,
   Memo,
   MemoPatch,
+  ScrumLog,
+  ScrumLogPatch,
+  SearchResult,
+  Sprint,
+  SprintPatch,
   SystemStatus,
   Task,
   TaskAlert,
@@ -95,6 +96,16 @@ export const api = {
   /** 녹음을 끝낸다. finalAudio는 재생 길이 정보를 바로잡은 녹음 파일 전체 */
   recStop: (id: number, finalAudio: Uint8Array | null, durationMs: number) =>
     http.post<Meeting>(`/meetings/${id}/recording/stop?durationMs=${Math.round(durationMs)}`, finalAudio ?? undefined),
+  /**
+   * 녹음(또는 영상) 파일 하나를 올려 회의로 등록한다. 받아 적기는 서버가 차례로 하고 import 이벤트로 진행 상황을 알린다.
+   * 파일의 수정 시각을 녹음이 끝난 시각으로 본다.
+   */
+  importAudio: (file: File) =>
+    http.post<{ id: number }>(
+      `/meetings/import?name=${encodeURIComponent(file.name)}&lastModified=${file.lastModified}`,
+      file
+    ),
+  getImportState: (id: number) => http.get<ImportState | null>(`/meetings/${id}/import`),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

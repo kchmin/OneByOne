@@ -29,10 +29,12 @@ public class MeetingService {
 	private final JdbcTemplate jdbc;
 	private final AttachmentService attachments;
 	private final RecordingService recording;
+	private final ImportService importer;
 
 	public MeetingService(MeetingRepository meetings, MeetingReader reader, JdbcTemplate jdbc,
-			AttachmentService attachments, RecordingService recording) {
+			AttachmentService attachments, RecordingService recording, ImportService importer) {
 		this.recording = recording;
+		this.importer = importer;
 		this.meetings = meetings;
 		this.reader = reader;
 		this.jdbc = jdbc;
@@ -110,6 +112,9 @@ public class MeetingService {
 	public void delete(Integer id) {
 		if (recording.recordingMeetingId().filter(id::equals).isPresent()) {
 			throw new BadRequestException("녹음 중인 회의는 삭제할 수 없습니다.");
+		}
+		if (importer.isBusy(id)) {
+			throw new BadRequestException("녹음 파일을 처리하는 중에는 삭제할 수 없습니다.");
 		}
 		Meeting meeting = meetings.findById(id).orElse(null);
 		if (meeting == null) {

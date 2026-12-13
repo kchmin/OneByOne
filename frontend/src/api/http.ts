@@ -30,8 +30,8 @@ export const errorMessage = (error: unknown) =>
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   // 파일을 올릴 때는 FormData를 그대로 보낸다. Content-Type은 브라우저가 정한다.
   const isForm = body instanceof FormData
-  // 녹음한 소리는 바이트 그대로 보낸다.
-  const isBytes = body instanceof Uint8Array
+  // 녹음한 소리와 올리는 녹음 파일은 바이트 그대로 보낸다.
+  const isBytes = body instanceof Uint8Array || body instanceof Blob
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
