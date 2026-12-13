@@ -54,11 +54,13 @@ public class RecordingService {
 	private final SettingsStore settings;
 	private final SttEngine stt;
 	private final EventHub hub;
+	private final MinutesService minutes;
 
 	private Session current;
 
 	public RecordingService(MeetingReader reader, JdbcTemplate jdbc, SettingsStore settings, SttEngine stt,
-			EventHub hub) {
+			EventHub hub, MinutesService minutes) {
+		this.minutes = minutes;
 		this.reader = reader;
 		this.jdbc = jdbc;
 		this.settings = settings;
@@ -113,6 +115,7 @@ public class RecordingService {
 				       started_at = now(), ended_at = null, updated_at = now() where id = ?
 				""", audioPath.toString(), id);
 		current = new Session(id, audioPath, file, language);
+		minutes.startLive(id);
 		// 모델을 불러오는 것은 기다리지 않는다. 첫 발언은 준비가 끝난 뒤 처리된다.
 		Thread.ofVirtual().start(() -> {
 			try {
@@ -178,6 +181,7 @@ public class RecordingService {
 			current = null;
 		}
 		finish(session, finalAudio, durationMs);
+		afterRecording(id);
 		return reader.find(id).orElseThrow(() -> new NotFoundException("회의", id));
 	}
 
@@ -199,6 +203,7 @@ public class RecordingService {
 		log.warn("브라우저와 연결이 끊긴 녹음을 마무리합니다 (회의 {}).", session.meetingId);
 		finish(session, null, null);
 		hub.publish(MeetingController.CHANGED, Map.of("id", session.meetingId));
+		afterRecording(session.meetingId);
 		return true;
 	}
 
@@ -213,6 +218,11 @@ public class RecordingService {
 		if (session != null) {
 			finish(session, null, null);
 		}
+	}
+
+	/** 녹음이 끝난 뒤의 일: 남은 발언까지 회의록에 반영한다. 기다리지 않는다. */
+	private void afterRecording(Integer id) {
+		Thread.ofVirtual().start(() -> minutes.finish(id));
 	}
 
 	private void finish(Session session, byte[] finalAudio, Long durationMs) {

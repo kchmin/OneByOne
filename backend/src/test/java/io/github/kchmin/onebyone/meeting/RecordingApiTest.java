@@ -82,6 +82,10 @@ class RecordingApiTest {
 	@MockitoBean
 	private SttEngine stt;
 
+	/** 회의록은 쓰지 않는다. 녹음이 시작하고 끝날 때 불렀는지만 본다. */
+	@MockitoBean
+	private MinutesService minutes;
+
 	private final JsonMapper mapper = JsonMapper.builder().build();
 	private final List<Integer> created = new ArrayList<>();
 
@@ -137,6 +141,9 @@ class RecordingApiTest {
 		assertThat(file.getFileName().toString()).startsWith("onebyone-meeting-" + id + "-").endsWith(".webm");
 		assertThat(during.get("ended_at")).isNull();
 		verify(stt, timeout(2000)).start("ko");
+		// 녹음하는 동안 회의록을 주기적으로 고쳐 쓴다.
+		verify(minutes).startLive(id);
+		verify(minutes, never()).finish(id);
 
 		send(bytes(URL + "/" + id + "/recording/audio", new byte[] { 1, 2, 3 }), 204);
 		send(post(URL + "/" + id + "/recording/audio"), 204);
@@ -160,6 +167,8 @@ class RecordingApiTest {
 		assertThat(done.get("segments").get(1).get("endMs").intValue()).isEqualTo(7000);
 		assertThat(done.get("segments").get(1).get("speaker").isNull()).isTrue();
 		assertThat(Files.readAllBytes(file)).containsExactly(1, 2, 3, 4, 5);
+		// 녹음이 끝나면 남은 발언까지 회의록에 반영한다.
+		verify(minutes, timeout(2000)).finish(id);
 		assertThat(jdbc.queryForObject("select count(*) from transcript_segments where meeting_id = ?", Integer.class, id))
 				.isEqualTo(2);
 		assertThat(row(id).get("status")).isEqualTo("done");
@@ -244,6 +253,7 @@ class RecordingApiTest {
 		assertThat(row(id).get("status")).isEqualTo("recording");
 
 		assertThat(recording.closeAbandoned(now + RecordingService.ABANDONED_MS + 5_000)).isTrue();
+		verify(minutes, timeout(2000)).finish(id);
 		Map<String, Object> after = row(id);
 		assertThat(after.get("status")).isEqualTo("done");
 		assertThat(after.get("audio_duration_ms")).isNull();

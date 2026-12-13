@@ -10,6 +10,7 @@ import type {
   MeetingSummary,
   Memo,
   MemoPatch,
+  MinutesState,
   ScrumLog,
   ScrumLogPatch,
   SearchResult,
@@ -106,6 +107,11 @@ export const api = {
       file
     ),
   getImportState: (id: number) => http.get<ImportState | null>(`/meetings/${id}/import`),
+  /** 발언 기록 전체로 회의록을 처음부터 다시 만든다. 쓰는 중인 글은 minutes 이벤트로 온다. */
+  regenerateMinutes: (id: number) => http.post<void>(`/meetings/${id}/minutes/regenerate`),
+  getMinutesState: (id: number) => http.get<MinutesState | null>(`/meetings/${id}/minutes`),
+  /** 회의 정보, 회의록, 발언 기록을 담은 Markdown 파일의 주소 (내려받기) */
+  minutesExportUrl: (id: number) => `/api/meetings/${id}/minutes/export`,
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

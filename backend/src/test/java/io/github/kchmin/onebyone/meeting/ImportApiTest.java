@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -86,6 +87,10 @@ class ImportApiTest {
 
 	@MockitoBean
 	private SttEngine stt;
+
+	/** 회의록은 쓰지 않는다. 받아 적은 뒤에 불렀는지만 본다. */
+	@MockitoBean
+	private MinutesService minutes;
 
 	private final JsonMapper mapper = JsonMapper.builder().build();
 	private final List<Integer> created = new ArrayList<>();
@@ -188,6 +193,8 @@ class ImportApiTest {
 
 		assertThat(waitUntilIdle(id)).isEqualTo("done");
 		verify(stt).start("ko");
+		// 받아 적기가 끝나면 회의록을 쓴다.
+		verify(minutes).finish(id);
 		Map<String, Object> row = jdbc.queryForMap(
 				"select title, status, audio_path, audio_duration_ms, started_at, ended_at from meetings where id = ?", id);
 		assertThat(row.get("title")).isEqualTo("주간 회의");
@@ -236,6 +243,7 @@ class ImportApiTest {
 		assertThat(waitUntilIdle(id)).isEqualTo("error");
 		JsonNode state = send(get(URL + "/" + id + "/import"), 200);
 		assertThat(state.get("error").asString()).startsWith("소리를 읽을 수 없는 파일입니다.");
+		verify(minutes, never()).finish(id);
 		JsonNode meeting = send(get(URL + "/" + id), 200);
 		assertThat(meeting.get("title").asString()).isEqualTo("메모");
 		// 재생용 파일이 만들어지지 않았으므로 녹음이 없는 회의다.

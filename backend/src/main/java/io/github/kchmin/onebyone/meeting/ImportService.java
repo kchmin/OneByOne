@@ -37,7 +37,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 
 /**
- * 올린 녹음 파일을 읽어 발언 기록을 만든다. 여러 파일은 차례로 처리한다. 기존 앱의 importer.ts를 옮겼다.
+ * 올린 녹음 파일을 읽어 발언 기록과 회의록을 만든다. 여러 파일은 차례로 처리한다. 기존 앱의 importer.ts를 옮겼다.
  * 올린 원본은 처리하는 동안만 데이터 폴더의 imports에 두고, 재생용으로 바꾼 파일을 녹음 폴더에 남긴다.
  */
 @Service
@@ -57,6 +57,7 @@ public class ImportService {
 	private final SettingsStore settings;
 	private final SttEngine stt;
 	private final EventHub hub;
+	private final MinutesService minutes;
 
 	private final Map<Integer, ImportState> states = new ConcurrentHashMap<>();
 	/** 파일을 올린 순서대로 하나씩 처리한다. */
@@ -66,7 +67,8 @@ public class ImportService {
 
 	public ImportService(@Value("${onebyone.engine-dir}") String engineDir,
 			@Value("${onebyone.data-dir}") String dataDir, JdbcTemplate jdbc, SettingsStore settings, SttEngine stt,
-			EventHub hub) {
+			EventHub hub, MinutesService minutes) {
+		this.minutes = minutes;
 		this.ffmpeg = Path.of(engineDir, "ffmpeg", "ffmpeg.exe");
 		this.uploads = Path.of(dataDir, "imports");
 		this.jdbc = jdbc;
@@ -169,6 +171,10 @@ public class ImportService {
 					       started_at = ?::timestamptz - (?::integer * interval '1 millisecond'), updated_at = now()
 					 where id = ?
 					""", Math.round(durationMs), at(recordedUntil), at(recordedUntil), Math.round(durationMs), id);
+			hub.publish(MeetingController.CHANGED, Map.of("id", id));
+			set(new ImportState(id, ImportState.SUMMARIZING, 1, null));
+			// 회의록을 다 쓴 뒤에 다음 파일로 넘어간다. 회의록을 쓰지 못해도(이유는 회의록 상태에 남는다) 가져오기는 끝난 것이다.
+			minutes.finish(id);
 			set(new ImportState(id, ImportState.DONE, 1, null));
 		} catch (RuntimeException | IOException ex) {
 			if (closed) {

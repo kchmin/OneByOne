@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatTime, toLocalInput } from '@/lib/dates'
-import type { ImportState, Meeting, MeetingPatch, Segment } from '@/shared/types'
+import { Textarea } from '@/components/ui/textarea'
+import type { ImportState, Meeting, MeetingPatch, MinutesState, Segment } from '@/shared/types'
 import { formatClock, speakerLabel } from './format'
 import { getRecState, startRecording, stopRecording, subscribeRec, togglePause } from './recorder'
 import { getRecordingPrefs } from './recordingPrefs'
@@ -33,6 +34,11 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   const rec = useSyncExternalStore(subscribeRec, getRecState)
   /** 가져온 녹음 파일의 처리 상태 */
   const [importState, setImportState] = useState<ImportState | null>(null)
+  /** 회의록을 쓰는 상태 (쓰는 중인 글) */
+  const [minutesState, setMinutesState] = useState<MinutesState | null>(null)
+  /** 회의록을 직접 고치는 중이면 고치고 있는 글 */
+  const [draft, setDraft] = useState<string | null>(null)
+  const [isConfirmingRegenerate, setIsConfirmingRegenerate] = useState(false)
   const stt = useSttStatus()
   /** 녹음을 시작할 때 고른 소리 (녹음 줄의 안내에 쓴다) */
   const [audioSource, setAudioSource] = useState(() => getRecordingPrefs().audioSource)
@@ -65,6 +71,13 @@ export function MeetingDetail({ id, onDeleted }: Props) {
       (state) => !ignore && setImportState((current) => current ?? state),
       () => undefined
     )
+    api.getMinutesState(id).then(
+      (state) => !ignore && setMinutesState((current) => current ?? state),
+      () => undefined
+    )
+    const offMinutes = subscribe<MinutesState>('minutes', (state) => {
+      if (state.meetingId === id) setMinutesState(state)
+    })
     const offImport = subscribe<ImportState>('import', (state) => {
       if (state.meetingId === id) setImportState(state)
     })
@@ -82,6 +95,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
       unsubscribe()
       offSegment()
       offImport()
+      offMinutes()
       ignore = true
     }
   }, [id, reload])
@@ -129,6 +143,19 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   const canPlay = meeting.hasAudio && meeting.status === 'done' && !isTranscribingFile
   const isRecordingElsewhere = rec.phase !== 'idle' && rec.meetingId !== id
   const canRecord = !meeting.hasAudio && meeting.segments.length === 0
+  const isGenerating = minutesState?.running ?? false
+  // 쓰는 중에는 쓰고 있는 글을, 아니면 저장된 회의록을 보여 준다.
+  const minutesText = isGenerating ? (minutesState?.text ?? '') : meeting.minutes
+
+  const handleRegenerate = async () => {
+    setIsConfirmingRegenerate(false)
+    setDraft(null)
+    try {
+      await api.regenerateMinutes(id)
+    } catch (cause) {
+      toast.error(errorMessage(cause))
+    }
+  }
   const isRecActive = rec.phase === 'recording' || rec.phase === 'paused'
 
   const handleStart = async () => {
@@ -271,7 +298,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
             <span className="text-muted-foreground">
               {isRecordingElsewhere
                 ? '다른 회의를 녹음하고 있습니다.'
-                : '녹음을 시작하면 발언이 실시간으로 기록됩니다.'}
+                : '녹음을 시작하면 발언이 실시간으로 기록되고 회의록이 정리됩니다.'}
             </span>
           </>
         ) : isTranscribingFile ? (
@@ -353,30 +380,111 @@ export function MeetingDetail({ id, onDeleted }: Props) {
         </section>
 
         <section aria-label="회의록" className="flex min-h-0 flex-col rounded-lg border bg-card">
-          <div className="flex items-center gap-2 border-b px-4 py-1.5">
-            <h3 className="mr-auto">회의록</h3>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!meeting.minutes.trim()}
-              onClick={() => {
-                void navigator.clipboard.writeText(meeting.minutes)
-                toast.success('회의록을 복사했습니다.')
-              }}
-            >
-              복사
-            </Button>
-          </div>
-          <div className="minutes min-h-0 flex-1 overflow-y-auto p-4">
-            {meeting.minutes.trim() ? (
-              <Markdown>{meeting.minutes}</Markdown>
+          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-1.5">
+            <h3>회의록</h3>
+            {isGenerating && (
+              <span role="status" className="rounded-sm bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                정리 중…
+              </span>
+            )}
+            <div className="flex-1" />
+            {draft !== null ? (
+              <>
+                <Button variant="secondary" size="sm" onClick={() => setDraft(null)}>
+                  취소
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setDraft(null)
+                    void handleUpdate({ minutes: draft })
+                  }}
+                >
+                  저장
+                </Button>
+              </>
             ) : (
-              <p className="py-6 text-center text-muted-foreground">아직 회의록이 없습니다.</p>
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isGenerating || isRecordingHere}
+                  onClick={() => setDraft(meeting.minutes)}
+                >
+                  편집
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isGenerating || isRecordingHere || isTranscribingFile || meeting.segments.length === 0}
+                  onClick={() => (meeting.minutes.trim() ? setIsConfirmingRegenerate(true) : void handleRegenerate())}
+                >
+                  다시 생성
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={!meeting.minutes.trim()}
+                  onClick={() => {
+                    void navigator.clipboard.writeText(meeting.minutes)
+                    toast.success('회의록을 복사했습니다.')
+                  }}
+                >
+                  복사
+                </Button>
+                {isRecordingHere ? (
+                  <Button variant="secondary" size="sm" disabled>
+                    내보내기
+                  </Button>
+                ) : (
+                  <Button variant="secondary" size="sm" asChild>
+                    <a href={api.minutesExportUrl(id)} download>
+                      내보내기
+                    </a>
+                  </Button>
+                )}
+              </>
             )}
           </div>
+          {minutesState?.error && !isGenerating && (
+            <p role="alert" className="border-b px-4 py-2 text-destructive">
+              {minutesState.error}
+            </p>
+          )}
+          {draft !== null ? (
+            <Textarea
+              aria-label="회의록 편집"
+              className="min-h-0 flex-1 resize-none rounded-none border-0 p-4 font-mono shadow-none focus-visible:ring-0"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          ) : (
+            <div className="minutes min-h-0 flex-1 overflow-y-auto p-4" data-minutes>
+              {minutesText.trim() ? (
+                <Markdown>{minutesText}</Markdown>
+              ) : (
+                <p className="py-6 text-center text-muted-foreground">
+                  {isGenerating
+                    ? '회의록을 정리하고 있습니다…'
+                    : isRecordingHere
+                      ? '발언이 어느 정도 쌓이면 자동으로 정리됩니다.'
+                      : '아직 회의록이 없습니다.'}
+                </p>
+              )}
+            </div>
+          )}
         </section>
       </div>
 
+      <ConfirmDialog
+        open={isConfirmingRegenerate}
+        title="회의록을 다시 만들까요?"
+        description="발언 기록으로 회의록을 다시 만듭니다. 지금 회의록은 지워집니다."
+        confirmLabel="다시 생성"
+        isDestructive
+        onConfirm={() => void handleRegenerate()}
+        onCancel={() => setIsConfirmingRegenerate(false)}
+      />
       <ConfirmDialog
         open={isDeleting}
         title={`"${meeting.title}" 회의를 삭제할까요?`}
