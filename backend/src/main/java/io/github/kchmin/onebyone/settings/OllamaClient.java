@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 이 PC의 Ollama에 물어본다. 지금은 설치된 모델 목록만 가져온다. 글쓰기 호출은 #22에서 더한다. */
+/** 이 PC의 Ollama에 물어본다. 설치된 모델 목록을 가져온다. 글쓰기는 ai 패키지의 OllamaChat이 한다. */
 @Component
 public class OllamaClient {
 

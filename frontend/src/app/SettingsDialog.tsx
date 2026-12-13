@@ -62,6 +62,8 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState<AppConfig | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isTesting, setIsTesting] = useState(false)
+  const [tested, setTested] = useState<{ ok: boolean; message: string } | null>(null)
 
   useEffect(() => {
     let ignore = false
@@ -106,6 +108,25 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
       setError(errorMessage(cause))
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  /** 지금 입력한 설정을 저장한 뒤 글쓰기 모델을 짧게 한 번 불러 본다. */
+  const handleTest = async () => {
+    setIsTesting(true)
+    setTested(null)
+    setError(null)
+    try {
+      const nextStatus = await api.setConfig(form)
+      const config = await api.getConfig()
+      setLoaded({ config, status: nextStatus })
+      setForm(config)
+      const answer = await api.testAi()
+      setTested({ ok: true, message: `연결되었습니다. (응답: ${answer})` })
+    } catch (cause) {
+      setTested({ ok: false, message: errorMessage(cause) })
+    } finally {
+      setIsTesting(false)
     }
   }
 
@@ -284,6 +305,21 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
               </p>
             </>
           )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="secondary"
+              disabled={isTesting || isSaving}
+              title="지금 입력한 설정을 저장한 뒤 짧게 한 번 불러 봅니다"
+              onClick={() => void handleTest()}
+            >
+              {isTesting ? '확인 중…' : '저장하고 연결 확인'}
+            </Button>
+            {tested && (
+              <span role="status" className={tested.ok ? 'text-success' : 'text-warning'}>
+                {tested.message}
+              </span>
+            )}
+          </div>
           {form.ai.provider === 'ollama' && status.llm.models.length === 0 && (
             <p className="text-xs text-warning">
               Ollama에 연결되지 않았습니다. 녹음과 발언 기록은 되지만 회의록 정리, 보고서 다듬기, 메일 다듬기는 되지
@@ -295,7 +331,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
 
       <DialogFooter className="mx-0 mb-0 p-4">
         <Button variant="secondary" onClick={onClose}>닫기</Button>
-        <Button disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? '저장 중…' : '저장'}</Button>
+        <Button disabled={isSaving || isTesting} onClick={() => void handleSave()}>{isSaving ? '저장 중…' : '저장'}</Button>
       </DialogFooter>
     </>
   )

@@ -42,6 +42,7 @@
 - **전체 검색** (#20): 서버는 `search` 패키지(기존 앱의 SQL 그대로, `JdbcTemplate`), 화면은 `app/SearchPalette.tsx`와 `app/search.ts`. 결과를 고르면 할 일·일정은 화면 틀이 편집 창을 열고, 나머지는 주소로 넘긴다: `/memo?focus=번호`, `/scrum?daily=날짜`, `/meetings/번호`.
 - **홈** (#16): 규칙은 `frontend/src/work/home.ts`. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
 - **회의** (#21): 읽기는 `meeting/MeetingReader`(기존 앱의 SQL, `JdbcTemplate`), 쓰기는 `MeetingService`. 화면은 `pages/MeetingsPage.tsx`(목록)와 `meeting/MeetingDetail.tsx`(상세), 주소는 `/meetings/번호`. 회의 목록은 `useMeetings()`로 읽는다(달력, 홈도 같다). 녹음 파일의 경로는 화면으로 보내지 않고 `/api/meetings/{id}/audio`로 듣는다. 바뀌면 `meetingChanged`에 회의 번호를 담아 알린다. react-markdown은 설치돼 있다.
+- **글쓰기 모델** (#22): 글을 쓰는 기능은 모두 `ai/AiService.generate(GenerateRequest)`를 쓴다(쓰는 중인 글은 `onText`, 멈추기는 `Cancel`, 실패는 `AiException`의 메시지를 그대로 보여 준다). Claude는 공식 Java SDK로 부르고, 테스트는 `onebyone.claude.url`로 가짜 서버를 쓴다. 실제 모델을 부르는 테스트는 만들지 않는다.
 
 ## 아직 정하지 않은 사항
 

@@ -8,7 +8,7 @@ paths:
 
 ## 구조
 
-- 패키지는 기능별로 나눈다: `task`, `event`, `memo`, `scrum`, `meeting`, `mail`, `report`, `rag`, `order`, `search`, `attachment`, `config`, `common`.
+- 패키지는 기능별로 나눈다: `task`, `event`, `memo`, `scrum`, `meeting`, `ai`, `mail`, `report`, `rag`, `order`, `search`, `attachment`, `config`, `common`.
 - 기능 안에서 계층을 나눈다: Controller(요청·응답만) → Service(업무 규칙) → Repository(DB).
 - Controller와 Repository에는 업무 규칙을 두지 않는다.
 

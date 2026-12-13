@@ -3,6 +3,7 @@ package io.github.kchmin.onebyone.common;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import io.github.kchmin.onebyone.ai.AiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,13 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(BadRequestException.class)
 	public ResponseEntity<ApiError> badRequest(BadRequestException ex) {
 		return respond(HttpStatus.BAD_REQUEST, ApiError.of("bad_request", ex.getMessage()));
+	}
+
+	/** 글쓰기 모델을 부르지 못했다. 이유를 사용자에게 그대로 보여 준다. */
+	@ExceptionHandler(AiException.class)
+	public ResponseEntity<ApiError> ai(AiException ex) {
+		log.warn("글쓰기 모델 호출 실패: {}", ex.getMessage());
+		return respond(HttpStatus.BAD_REQUEST, new ApiError("ai_failed", ex.getMessage(), Map.of()));
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

@@ -39,6 +39,8 @@ export const api = {
   getConfig: () => http.get<AppConfig>('/config'),
   /** 설정을 저장하고, 바뀐 설정으로 본 시스템 상태를 돌려준다. */
   setConfig: (config: AppConfig) => http.put<SystemStatus>('/config', config),
+  /** 지금 설정으로 글쓰기 모델을 짧게 한 번 불러 보고, 모델의 답을 돌려준다. */
+  testAi: () => http.post<{ text: string }>('/ai/test', {}).then((answer) => answer.text),
 
   listTasks: () => http.get<Task[]>('/tasks'),
   createTask: (patch: TaskPatch) => http.post<Task>('/tasks', patch),
