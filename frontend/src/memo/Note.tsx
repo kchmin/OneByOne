@@ -14,6 +14,8 @@ type Props = {
   memo: Memo
   /** 방금 만든 메모지는 바로 글을 쓸 수 있게 한다. */
   autoFocus: boolean
+  /** 검색에서 골라 잠깐 강조하는 중인지 */
+  isFlashing: boolean
   onChange: (patch: MemoPatch) => void
   onDelete: () => void
   onToTask: () => void
@@ -31,6 +33,7 @@ type Props = {
 export function Note({
   memo,
   autoFocus,
+  isFlashing,
   onChange,
   onDelete,
   onToTask,
@@ -86,7 +89,7 @@ export function Note({
       data-memo={memo.id}
       role="group"
       aria-label={`메모: ${label}`}
-      className={cn('note', `note-${memo.color}`, `tilt-${memo.id % 3}`, memo.pinned && 'pinned', isMoving && 'moving', isDone && 'task-done')}
+      className={cn('note', `note-${memo.color}`, `tilt-${memo.id % 3}`, memo.pinned && 'pinned', isFlashing && 'flash', isMoving && 'moving', isDone && 'task-done')}
       style={{ left: memo.x, top: memo.y, width: memo.w, height: memo.h, zIndex: stackOrder(memo, isMoving) }}
       onPointerDown={onGrab}
     >

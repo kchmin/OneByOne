@@ -4,6 +4,7 @@ import type {
   AttachmentOwner,
   CalendarEvent,
   EventPatch,
+  SearchResult,
   ScrumLog,
   ScrumLogPatch,
   Sprint,
@@ -68,6 +69,9 @@ export const api = {
   /** 그 날짜의 기록을 저장한다. 이미 있으면 덮어쓴다. */
   saveScrumLog: (patch: ScrumLogPatch) => http.put<ScrumLog>('/scrum-logs', patch),
   deleteScrumLog: (id: number) => http.delete(`/scrum-logs/${id}`),
+
+  /** 회의, 할 일, 일정, 메모, 데일리 스크럼을 한 번에 찾는다. */
+  search: (query: string) => http.get<SearchResult[]>(`/search?q=${encodeURIComponent(query)}`),
 
   listMemos: () => http.get<Memo[]>('/memos'),
   /** columns: 메모판 한 줄에 들어가는 메모지 수 (빈자리를 찾는 데 쓴다) */

@@ -911,3 +911,9 @@
 .burndown-key.ideal {
   border-top: 2px dashed var(--chart-3);
 }
+
+/* 검색에서 고른 메모지를 잠깐 강조한다. */
+.note.flash {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}

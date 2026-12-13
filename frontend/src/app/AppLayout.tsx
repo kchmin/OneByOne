@@ -1,6 +1,6 @@
 import { Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import {
   Sidebar,
@@ -16,9 +16,14 @@ import {
   SidebarProvider,
   SidebarTrigger
 } from '@/components/ui/sidebar'
+import type { SearchResult } from '@/shared/types'
+import { EventDialog } from '@/work/EventDialog'
+import { TaskDialog } from '@/work/TaskDialog'
+import { useWork } from '@/work/WorkContext'
 import { AlertPanel } from './AlertPanel'
 import type { LayoutContext } from './layoutContext'
 import { MENU } from './menu'
+import { resultPath } from './search'
 import { SearchPalette } from './SearchPalette'
 import { SettingsDialog } from './SettingsDialog'
 import { useServerStatus, type ServerStatus } from './useServerStatus'
@@ -41,11 +46,25 @@ const isCurrent = (path: string, pathname: string) =>
 /** 앱의 화면 틀: 왼쪽 메뉴, 위쪽 줄, 가운데 화면 */
 export function AppLayout() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const work = useWork()
+  /** 검색에서 고른 할 일과 일정. 그 자리에서 편집 창을 연다. */
+  const [openTaskId, setOpenTaskId] = useState<number | null>(null)
+  const [openEventId, setOpenEventId] = useState<number | null>(null)
+  const openTask = work.tasks.find((task) => task.id === openTaskId) ?? null
+  const openEvent = work.events.find((event) => event.id === openEventId) ?? null
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const status = useServerStatus()
   const current = MENU.find((item) => isCurrent(item.path, pathname))
   const layout = useMemo<LayoutContext>(() => ({ openSearch: () => setIsSearchOpen(true) }), [])
+
+  const handleOpenResult = (result: SearchResult) => {
+    const path = resultPath(result)
+    if (path) void navigate(path)
+    else if (result.kind === 'task') setOpenTaskId(result.id)
+    else setOpenEventId(result.id)
+  }
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -135,7 +154,26 @@ export function AppLayout() {
           <Outlet context={layout} />
         </div>
       </SidebarInset>
-      <SearchPalette open={isSearchOpen} onOpenChange={setIsSearchOpen} />
+      <SearchPalette open={isSearchOpen} onOpenChange={setIsSearchOpen} onOpen={handleOpenResult} />
+      {openTask && (
+        <TaskDialog
+          key={openTask.id}
+          task={openTask}
+          sprints={work.sprints}
+          onSave={(patch) => void work.patchTask(openTask.id, patch)}
+          onDelete={() => void work.removeTask(openTask.id)}
+          onClose={() => setOpenTaskId(null)}
+        />
+      )}
+      {openEvent && (
+        <EventDialog
+          key={openEvent.id}
+          event={openEvent}
+          onSave={(patch) => void work.patchEvent(openEvent.id, patch)}
+          onDelete={() => void work.removeEvent(openEvent.id)}
+          onClose={() => setOpenEventId(null)}
+        />
+      )}
       <SettingsDialog open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <AlertPanel />
     </SidebarProvider>

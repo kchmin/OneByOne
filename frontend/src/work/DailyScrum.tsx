@@ -16,10 +16,10 @@ import { useWork } from './WorkContext'
 const EMPTY: DailyDraft = { yesterday: '', today: '', blockers: '' }
 
 /** 날마다 "어제 한 일 / 오늘 할 일 / 막히는 점"을 적어 두는 기록. 동작은 기존 앱과 같다. */
-export function DailyScrum({ sprint }: { sprint: Sprint | null }) {
+export function DailyScrum({ sprint, initialDate }: { sprint: Sprint | null; initialDate?: string }) {
   const work = useWork()
   const [logs, setLogs] = useScrumLogs()
-  const [date, setDate] = useState(today())
+  const [date, setDate] = useState(initialDate ?? today())
   const [draft, setDraft] = useState<DailyDraft>(EMPTY)
   const [isDirty, setIsDirty] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)

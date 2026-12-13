@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/api'
 import { subscribe } from '@/api/events'
@@ -12,6 +13,8 @@ import { Note } from '@/memo/Note'
 import type { Memo, MemoColor, MemoPatch } from '@/shared/types'
 import { useWork } from '@/work/WorkContext'
 
+/** 검색에서 고른 메모지를 강조해 두는 시간 */
+const FLASH_MS = 1800
 /** 다른 화면에서 메모가 바뀌었다는 알림이 몰려와도 한 번만 다시 읽는다. */
 const RELOAD_DELAY_MS = 300
 
@@ -23,6 +26,11 @@ export function MemoPage() {
   /** 방금 만든 메모지 */
   const [freshId, setFreshId] = useState<number | null>(null)
   const [deleting, setDeleting] = useState<Memo | null>(null)
+  /** 검색에서 고른 메모지 (주소의 ?focus=번호). 화면에 보이도록 옮겨 가서 잠깐 강조한다. */
+  const [searchParams, setSearchParams] = useSearchParams()
+  const focusId = Number(searchParams.get('focus')) || null
+  const [flashId, setFlashId] = useState<number | null>(null)
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const board = useRef<HTMLDivElement>(null)
   /** 저장이 순서대로 끝나도록 줄을 세운다. (내용 저장 뒤에 할 일 등록이 오도록) */
   const queue = useRef<Promise<unknown>>(Promise.resolve())
@@ -88,6 +96,23 @@ export function MemoPage() {
       unsubscribe()
     }
   }, [reload])
+
+  const hasFocusTarget = focusId !== null && memos.some((memo) => memo.id === focusId)
+  useEffect(() => {
+    if (!hasFocusTarget || focusId === null) return
+    const timer = setTimeout(() => {
+      board.current?.querySelector(`[data-memo="${focusId}"]`)?.scrollIntoView({ block: 'center', inline: 'center' })
+      // 다른 메모지에 가려 있어도 보이도록 맨 앞으로 올린다 (화면에서만).
+      setMemos((list) => list.map((memo) => (memo.id === focusId ? { ...memo, z: topZ(list) + 1 } : memo)))
+      setFlashId(focusId)
+      clearTimeout(flashTimer.current)
+      flashTimer.current = setTimeout(() => setFlashId(null), FLASH_MS)
+      setSearchParams({}, { replace: true })
+    }, 0)
+    // 주소를 지우면서 이 효과가 다시 돌아도 강조는 끝까지 보여 준다 (강조를 끄는 타이머는 화면을 떠날 때만 지운다).
+    return () => clearTimeout(timer)
+  }, [hasFocusTarget, focusId, setSearchParams])
+  useEffect(() => () => clearTimeout(flashTimer.current), [])
 
   const handleChange = useCallback(
     (id: number, patch: MemoPatch) => {
@@ -190,6 +215,7 @@ export function MemoPage() {
                 key={memo.id}
                 memo={memo}
                 autoFocus={freshId === memo.id}
+                isFlashing={flashId === memo.id}
                 onChange={(patch) => handleChange(memo.id, patch)}
                 onDelete={() => (toPlainText(memo.content).trim() ? setDeleting(memo) : handleDelete(memo))}
                 onToTask={() => handleToTask(memo)}

@@ -11,6 +11,7 @@ import {
 } from '@dnd-kit/core'
 import { Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PriorityDot } from '@/components/Priority'
@@ -50,7 +51,16 @@ const COLUMN_HEAD: Record<Zone, string> = {
 /** 스크럼: 스프린트 보드(백로그의 할 일을 스프린트에 끌어다 놓고 상태를 옮긴다)와 데일리 스크럼 기록 */
 export function ScrumPage() {
   const work = useWork()
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('board')
+  // 검색에서 데일리 스크럼을 고르면 주소에 ?daily=날짜가 붙어 온다. 그 날짜의 기록을 연다.
+  const [searchParams] = useSearchParams()
+  const dailyDate = searchParams.get('daily')
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(dailyDate ? 'daily' : 'board')
+  // 이 화면을 보고 있는 중에 검색에서 다른 기록을 골라도 그 기록으로 간다.
+  const [shownDaily, setShownDaily] = useState(dailyDate)
+  if (shownDaily !== dailyDate) {
+    setShownDaily(dailyDate)
+    if (dailyDate) setTab('daily')
+  }
   const [sprintId, setSprintId] = useState<number | null>(null)
   const [sprintDialog, setSprintDialog] = useState<'new' | 'edit' | null>(null)
   const [confirming, setConfirming] = useState<'finish' | 'delete' | null>(null)
@@ -169,7 +179,7 @@ export function ScrumPage() {
       </header>
 
       {!work.isLoaded ? null : tab === 'daily' ? (
-        <DailyScrum sprint={sprint} />
+        <DailyScrum key={dailyDate ?? ''} sprint={sprint} initialDate={dailyDate ?? undefined} />
       ) : !sprint ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <h2>스프린트를 만들어 보세요</h2>
