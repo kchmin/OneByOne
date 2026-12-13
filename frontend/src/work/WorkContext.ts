@@ -1,10 +1,10 @@
 import { createContext, useContext } from 'react'
-import type { CalendarEvent, EventPatch, Sprint, Task, TaskPatch } from '@/shared/types'
+import type { CalendarEvent, EventPatch, Sprint, SprintPatch, Task, TaskPatch } from '@/shared/types'
 
 /**
  * 할 일(과 일정, 스프린트)을 한 곳에서 관리한다.
  * 할 일 목록, 칸반, 달력이 모두 이 데이터를 받아 쓰므로 한 화면에서 바꾸면 다른 화면에도 그대로 보인다.
- * 기존 앱의 workStore.ts(useWork)를 대신한다. 스프린트는 #18에서 더한다.
+ * 기존 앱의 workStore.ts(useWork)를 대신한다.
  */
 export interface Work {
   tasks: Task[]
@@ -21,6 +21,12 @@ export interface Work {
   addEvent: (patch: EventPatch) => Promise<void>
   patchEvent: (id: number, patch: EventPatch) => Promise<void>
   removeEvent: (id: number) => Promise<void>
+  addSprint: (patch: SprintPatch) => Promise<Sprint | null>
+  patchSprint: (id: number, patch: SprintPatch) => Promise<Sprint | null>
+  /** 스프린트를 지운다. 들어 있던 할 일은 백로그로 돌아간다. */
+  removeSprint: (id: number) => Promise<void>
+  /** 스프린트를 종료한다. 백로그로 돌아간 할 일의 수를 돌려준다. 실패하면 null */
+  completeSprint: (id: number) => Promise<number | null>
 }
 
 export const WorkContext = createContext<Work | null>(null)

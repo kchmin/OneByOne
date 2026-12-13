@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import type { MeetingSummary, Task } from '@/shared/types'
 import { EventDialog } from '@/work/EventDialog'
 import { agendaOf, dayName, homeTasks, weekOf, WEEK_ROWS, type HomeKind } from '@/work/home'
+import { sprintProgress, sprintTasksOf } from '@/work/scrum'
+import { ProgressBar } from '@/work/SprintSummary'
 import { TaskDialog } from '@/work/TaskDialog'
 import { useWork } from '@/work/WorkContext'
 
@@ -38,6 +40,10 @@ export function HomePage() {
   const date = new Date(`${focus}T00:00`)
 
   const groups = useMemo(() => homeTasks(work.tasks, now), [work.tasks, now])
+  // 스크럼 칸에는 진행 중인 스프린트만 보인다.
+  const sprint = work.sprints.find((s) => s.status === 'active') ?? null
+  const progress = sprintProgress(sprint ? sprintTasksOf(work.tasks, sprint.id) : [])
+  const sprintDaysLeft = sprint ? dayDiff(now, sprint.endDate) : 0
   const agenda = useMemo(() => agendaOf(work.events, NO_MEETINGS, work.tasks, focus), [work.events, work.tasks, focus])
   const week = useMemo(() => weekOf(work.events, NO_MEETINGS, work.tasks, now, shift), [work.events, work.tasks, now, shift])
   const openTask = work.tasks.find((task) => task.id === openTaskId) ?? null
@@ -272,6 +278,33 @@ export function HomePage() {
         >
           {groups.noDate.map((task) => renderTask(task))}
         </Card>
+
+        <section aria-label="스크럼" className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+          <div className="flex items-center justify-between">
+            <h3>스크럼</h3>
+            <Button variant="link" size="xs" className="px-0" onClick={() => void navigate('/scrum')}>
+              스크럼 보기
+            </Button>
+          </div>
+          {!sprint ? (
+            <p className="px-2 py-1.5 text-muted-foreground">진행 중인 스프린트가 없습니다.</p>
+          ) : (
+            <div className="flex flex-col gap-2 px-2 py-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <b className="font-semibold">{sprint.name}</b>
+                <span className="text-xs text-muted-foreground">
+                  {rangeLabel(sprint.startDate, sprint.endDate)} ·{' '}
+                  {sprintDaysLeft >= 0 ? `종료까지 ${sprintDaysLeft}일` : `종료일 ${-sprintDaysLeft}일 지남`}
+                </span>
+              </div>
+              <ProgressBar progress={progress} />
+              <p className="text-xs text-muted-foreground">
+                완료 {progress.burned}점 / 전체 {progress.total}점 ({progress.percent}%) · 남은 일 {progress.left}건
+              </p>
+              {sprint.goal.trim() && <p className="break-words whitespace-pre-wrap">{sprint.goal}</p>}
+            </div>
+          )}
+        </section>
       </div>
 
       {openTask && (

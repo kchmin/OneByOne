@@ -27,7 +27,7 @@ export const MENU: MenuItem[] = [
   { path: '/', label: '홈', icon: House },
   { path: '/todo', label: '할 일', icon: SquareCheck },
   { path: '/kanban', label: '칸반', icon: Columns3 },
-  { path: '/scrum', label: '스크럼', icon: Flag, issues: [18, 19] },
+  { path: '/scrum', label: '스크럼', icon: Flag },
   { path: '/calendar', label: '달력', icon: CalendarDays },
   { path: '/meetings', label: '회의', icon: Mic, issues: [21] },
   { path: '/memo', label: '메모', icon: StickyNote },

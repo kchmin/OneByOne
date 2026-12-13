@@ -4,6 +4,8 @@ import type {
   AttachmentOwner,
   CalendarEvent,
   EventPatch,
+  Sprint,
+  SprintPatch,
   Memo,
   MemoPatch,
   SystemStatus,
@@ -52,6 +54,13 @@ export const api = {
     return http.post<Attachment[]>(`/attachments?kind=${kind}&id=${id}`, form)
   },
   deleteAttachment: (id: number) => http.delete(`/attachments/${id}`),
+  listSprints: () => http.get<Sprint[]>('/sprints'),
+  createSprint: (patch: SprintPatch) => http.post<Sprint>('/sprints', patch),
+  updateSprint: (id: number, patch: SprintPatch) => http.patch<Sprint>(`/sprints/${id}`, patch),
+  deleteSprint: (id: number) => http.delete(`/sprints/${id}`),
+  /** 스프린트를 종료한다. 끝내지 못해 백로그로 돌아간 할 일의 수를 돌려준다. */
+  completeSprint: (id: number) => http.post<{ moved: number }>(`/sprints/${id}/complete`).then((result) => result.moved),
+
   listMemos: () => http.get<Memo[]>('/memos'),
   /** columns: 메모판 한 줄에 들어가는 메모지 수 (빈자리를 찾는 데 쓴다) */
   createMemo: (patch: MemoPatch, columns: number) => http.post<Memo>(`/memos?columns=${columns}`, patch),

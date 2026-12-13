@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { memoColumns } from '@/memo/memoBoard'
 import { api, errorMessage } from '@/api'
 import { subscribe } from '@/api/events'
-import type { CalendarEvent, EventPatch, Sprint, Task, TaskPatch } from '@/shared/types'
+import type { CalendarEvent, EventPatch, Sprint, SprintPatch, Task, TaskPatch } from '@/shared/types'
 import { WorkContext, type Work } from './WorkContext'
 
 /** 다른 화면(다른 탭)에서 바뀐 것을 다시 읽기까지 기다리는 시간. 잇달아 오는 알림을 한 번으로 묶는다. */
@@ -12,13 +12,14 @@ const RELOAD_DELAY_MS = 300
 export function WorkProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [sprints] = useState<Sprint[]>([])
+  const [sprints, setSprints] = useState<Sprint[]>([])
   const [isLoaded, setIsLoaded] = useState(false)
 
   const reload = useCallback(async () => {
     try {
-      const [nextTasks, nextEvents] = await Promise.all([api.listTasks(), api.listEvents()])
+      const [nextTasks, nextEvents, nextSprints] = await Promise.all([api.listTasks(), api.listEvents(), api.listSprints()])
       setTasks(nextTasks)
+      setSprints(nextSprints)
       setEvents(nextEvents)
       setIsLoaded(true)
     } catch (error) {
@@ -37,7 +38,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer)
       timer = setTimeout(() => void reload(), RELOAD_DELAY_MS)
     }
-    const unsubscribes = [subscribe('tasksChanged', handleChanged), subscribe('eventsChanged', handleChanged)]
+    const unsubscribes = ['tasksChanged', 'eventsChanged', 'sprintsChanged'].map((name) => subscribe(name, handleChanged))
     return () => {
       clearTimeout(timer)
       unsubscribes.forEach((unsubscribe) => unsubscribe())
@@ -122,9 +123,79 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [run]
   )
 
+  const addSprint = useCallback(
+    async (patch: SprintPatch) => {
+      const sprint = await run(() => api.createSprint(patch))
+      if (sprint) setSprints((list) => (list.some((s) => s.id === sprint.id) ? list : [sprint, ...list]))
+      return sprint
+    },
+    [run]
+  )
+
+  const patchSprint = useCallback(
+    async (id: number, patch: SprintPatch) => {
+      const sprint = await run(() => api.updateSprint(id, patch))
+      if (sprint) setSprints((list) => list.map((s) => (s.id === id ? sprint : s)))
+      return sprint
+    },
+    [run]
+  )
+
+  // 스프린트를 지우거나 종료하면 할 일의 소속이 바뀌므로 전체를 새로 읽는다.
+  const removeSprint = useCallback(
+    async (id: number) => {
+      await run(() => api.deleteSprint(id))
+      await reload()
+    },
+    [run, reload]
+  )
+
+  const completeSprint = useCallback(
+    async (id: number) => {
+      const moved = await run(() => api.completeSprint(id))
+      await reload()
+      return moved
+    },
+    [run, reload]
+  )
+
   const work = useMemo<Work>(
-    () => ({ tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, taskToMemo, addEvent, patchEvent, removeEvent }),
-    [tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, taskToMemo, addEvent, patchEvent, removeEvent]
+    () => ({
+      tasks,
+      events,
+      sprints,
+      isLoaded,
+      reload,
+      addTask,
+      patchTask,
+      removeTask,
+      taskToMemo,
+      addEvent,
+      patchEvent,
+      removeEvent,
+      addSprint,
+      patchSprint,
+      removeSprint,
+      completeSprint
+    }),
+    [
+      tasks,
+      events,
+      sprints,
+      isLoaded,
+      reload,
+      addTask,
+      patchTask,
+      removeTask,
+      taskToMemo,
+      addEvent,
+      patchEvent,
+      removeEvent,
+      addSprint,
+      patchSprint,
+      removeSprint,
+      completeSprint
+    ]
   )
 
   return <WorkContext.Provider value={work}>{children}</WorkContext.Provider>

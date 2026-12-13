@@ -865,3 +865,49 @@
 .rich-note .rich-body p.is-editor-empty:first-child::before {
   color: rgb(0 0 0 / 0.35);
 }
+
+/* 스크럼 (pages/ScrumPage.tsx): 백로그, 상태 세 칸, 현황 */
+.scrum-board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 0.9fr) repeat(3, minmax(170px, 1fr)) 320px;
+  gap: 12px;
+  overflow-x: auto;
+}
+/* 번다운 차트 (work/Burndown.tsx) */
+.burndown {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.burndown .axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.burndown .tick {
+  font-size: 10px;
+  fill: var(--muted-foreground);
+}
+.burndown .ideal {
+  stroke: var(--chart-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.burndown .actual {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.burndown .actual-dot {
+  fill: var(--chart-1);
+}
+.burndown-key {
+  display: inline-block;
+  width: 16px;
+  border-top: 2px solid var(--chart-1);
+}
+.burndown-key.ideal {
+  border-top: 2px dashed var(--chart-3);
+}
