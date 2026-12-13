@@ -53,6 +53,7 @@
 - **글쓰기 화면의 공통** (#30): 모델 상태는 `app/useLlmStatus.ts`와 `app/LlmStatusNote.tsx`로 보여 준다(설정이 바뀌면 서버가 `configChanged`를 보낸다). 여러 개 가운데 하나를 고르는 단추 줄은 `components/Choice.tsx`. 오래 걸리는 글쓰기 요청은 다 쓸 때까지 기다리는 `POST`로 하고, 쓰는 중인 글은 이벤트로, 멈춘 것은 응답의 `cancelled`로 알린다(`mail/MailRewriteService` 참고).
 - **업무 보고서** (#31): 읽기와 초안은 `report/ReportService`와 `ReportText`(기존 앱의 SQL과 모양 그대로), 화면은 `pages/ReportPage.tsx`, 기간 계산은 `report/range.ts`. 파일로 저장은 브라우저 내려받기다. 화면에서 서버 자료를 읽는 효과는 `api.xxx().then(...)`을 효과 안에 바로 쓴다(상태를 바꾸는 함수를 효과에서 부르면 린트가 경고한다).
 - **문서 Q&A의 문서** (#32): 서버는 `rag/RagDocService`(기존 표 `rag_docs`, `rag_chunks`), 파일에서 글 꺼내기는 `rag/DocText`, 대목 나누기는 `rag/Chunker`(기존 앱과 같은 규칙이므로 바꾸지 않는다). 화면은 `pages/RagPage.tsx`와 `rag/`. 원본 파일의 경로는 화면으로 보내지 않는다. 문서가 바뀌면 `ragDocsChanged`를 보낸다.
+- **문서 Q&A의 질문과 답** (#33): 검색은 `rag/RagSearch`(기존 앱과 같은 BM25. 규칙을 바꾸지 않는다), 질문과 답은 `rag/RagChatService`(대화 기록은 `rag_messages`, 근거는 기존 앱과 같은 모양의 JSON), 화면은 `rag/ChatPane.tsx`. 분류 값 `*`는 전체, `@meetings`와 `@memos`는 회의록과 메모다. 쓰는 중인 답은 `ragProgress` 이벤트.
 
 ## 아직 정하지 않은 사항
 

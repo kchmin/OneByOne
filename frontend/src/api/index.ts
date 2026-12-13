@@ -16,6 +16,7 @@ import type {
   RagAddResult,
   RagDoc,
   RagDocPatch,
+  RagMessage,
   ScrumLog,
   ScrumLogPatch,
   SearchResult,
@@ -158,6 +159,15 @@ export const api = {
   ragAddText: (title: string, text: string, category: string) => http.post<RagDoc>('/rag/docs/text', { title, text, category }),
   ragUpdateDoc: (id: number, patch: RagDocPatch) => http.patch<RagDoc>(`/rag/docs/${id}`, patch),
   ragDeleteDoc: (id: number) => http.delete(`/rag/docs/${id}`),
+  /** 따로 등록하지 않아도 검색되는 회의록과 메모의 수 */
+  ragBuiltins: () => http.get<{ meetings: number; memos: number }>('/rag/builtins'),
+  /** 분류의 대화 기록 */
+  ragMessages: (category: string) => http.get<RagMessage[]>(`/rag/messages?category=${encodeURIComponent(category)}`),
+  ragClear: (category: string) => http.delete(`/rag/messages?category=${encodeURIComponent(category)}`),
+  /** 그 분류의 문서만 검색해 답한다. 다 쓸 때까지 기다린다. 쓰는 중인 답은 ragProgress 이벤트로 온다. */
+  ragAsk: (category: string, question: string) =>
+    http.post<{ messages: RagMessage[]; cancelled: boolean }>('/rag/ask', { category, question }),
+  ragCancel: () => http.post<void>('/rag/cancel'),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

@@ -23,7 +23,8 @@ import io.github.kchmin.onebyone.realtime.EventHub;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 문서 Q&A의 문서 API. 기존 앱의 ragDocs, ragCategories, ragAddFiles, ragAddText, ragUpdateDoc, ragDeleteDoc을 대신한다.
+ * 문서 Q&A API. 기존 앱의 ragDocs, ragCategories, ragAddFiles, ragAddText, ragUpdateDoc, ragDeleteDoc과
+ * ragBuiltins, ragMessages, ragClear, ragAsk, ragCancel을 대신한다.
  * 기존 앱은 PC의 파일을 골라 읽었지만, 웹에서는 파일을 올린다.
  */
 @RestController
@@ -34,10 +35,14 @@ public class RagController {
 	public static final String CHANGED = "ragDocsChanged";
 
 	private final RagDocService docs;
+	private final RagSearch search;
+	private final RagChatService chat;
 	private final EventHub hub;
 
-	public RagController(RagDocService docs, EventHub hub) {
+	public RagController(RagDocService docs, RagSearch search, RagChatService chat, EventHub hub) {
 		this.docs = docs;
+		this.search = search;
+		this.chat = chat;
 		this.hub = hub;
 	}
 
@@ -87,5 +92,50 @@ public class RagController {
 	public void delete(@PathVariable Integer id) {
 		docs.delete(id);
 		hub.publish(CHANGED, Map.of());
+	}
+
+	/** 따로 등록하지 않아도 검색되는 회의록과 메모의 수 */
+	@GetMapping("/builtins")
+	public RagSearch.Builtins builtins() {
+		return search.builtins();
+	}
+
+	/** 분류의 대화 기록. 분류를 주지 않으면 전체("*")의 대화다. */
+	@GetMapping("/messages")
+	public List<RagMessageResponse> messages(@RequestParam(defaultValue = RagSearch.ALL) String category) {
+		return chat.messages(category);
+	}
+
+	/** 분류의 대화 기록을 지운다. */
+	@DeleteMapping("/messages")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void clear(@RequestParam(defaultValue = RagSearch.ALL) String category) {
+		chat.clear(category);
+	}
+
+	/**
+	 * @param messages  저장한 질문과 답. 도중에 멈췄으면 빈 목록
+	 * @param cancelled 도중에 멈췄는지 (다른 질문이 새로 시작해서 멈춘 것도 포함)
+	 */
+	public record AskResponse(List<RagMessageResponse> messages, boolean cancelled) {
+	}
+
+	/**
+	 * 분류의 문서에서 근거를 찾아 질문에 답한다. 다 쓸 때까지 기다린다. 쓰는 중인 답은 ragProgress 이벤트로 온다.
+	 * 모델을 부르지 못하면 이유를 400으로 알린다.
+	 */
+	@PostMapping("/ask")
+	public AskResponse ask(@RequestBody(required = false) JsonNode body) {
+		Patch patch = new Patch(body);
+		List<RagMessageResponse> added = chat.ask(Optional.ofNullable(patch.text("category")).orElse(RagSearch.ALL),
+				patch.text("question"));
+		return new AskResponse(added == null ? List.of() : added, added == null);
+	}
+
+	/** 쓰고 있는 답을 멈춘다. */
+	@PostMapping("/cancel")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void cancel() {
+		chat.cancel();
 	}
 }
