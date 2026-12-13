@@ -35,6 +35,13 @@ npm install
 npm run dev
 ```
 
+개발이 아니라 그냥 쓰려면 jar 하나로 빌드해 띄운다 ([실행과 배포](docs/wiki/실행과-배포.md)):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
 DB 접속 정보는 환경 변수로 준다. 저장소에는 올리지 않는다.
 
 | 환경 변수 | 뜻 | 기본값 |
@@ -47,6 +54,7 @@ DB 접속 정보는 환경 변수로 준다. 저장소에는 올리지 않는다
 
 - [문서 첫 화면](docs/wiki/Home.md)
 - [개발 환경](docs/wiki/개발-환경.md)
+- [실행과 배포](docs/wiki/실행과-배포.md)
 - [작업 규칙](docs/wiki/작업-규칙.md)
 - [일정](docs/wiki/일정.md)
 - [기능 목록](docs/wiki/기능-목록.md)

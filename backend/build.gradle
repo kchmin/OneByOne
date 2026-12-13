@@ -36,3 +36,19 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// 화면(프론트엔드 빌드 결과)을 jar에 함께 넣는다: ./gradlew bootJar -PwithFrontend
+// 먼저 frontend에서 npm run build를 해 둬야 한다. scripts/build.ps1이 둘을 차례로 한다.
+if (project.hasProperty('withFrontend')) {
+	def frontendDist = file('../frontend/dist')
+	tasks.named('processResources') {
+		doFirst {
+			if (!new File(frontendDist, 'index.html').exists()) {
+				throw new GradleException("화면 빌드 결과가 없습니다: ${frontendDist}. frontend에서 npm run build를 먼저 하세요.")
+			}
+		}
+		from(frontendDist) {
+			into 'static'
+		}
+	}
+}
