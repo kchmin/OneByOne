@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { toLocalInput, ymd } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import type { CalendarEvent, EventPatch } from '@/shared/types'
+import { hourAfter } from './week'
 
 type Props = {
   /** 없으면 새 일정 */
@@ -19,12 +20,6 @@ type Props = {
   onSave: (patch: EventPatch) => void
   onDelete?: () => void
   onClose: () => void
-}
-
-/** 시작 시각의 한 시간 뒤 (자정을 넘기지 않게) */
-function hourAfter(time: string): string {
-  const hour = Number(time.slice(0, 2))
-  return hour >= 23 ? '23:59' : `${String(hour + 1).padStart(2, '0')}:${time.slice(3)}`
 }
 
 /** 일정을 만들거나 고치는 창. 항목과 규칙은 기존 앱과 같다. */
