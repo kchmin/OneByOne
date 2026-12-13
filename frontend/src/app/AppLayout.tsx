@@ -1,5 +1,5 @@
 import { Search, Settings } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import {
@@ -17,6 +17,7 @@ import {
   SidebarTrigger
 } from '@/components/ui/sidebar'
 import { AlertPanel } from './AlertPanel'
+import type { LayoutContext } from './layoutContext'
 import { MENU } from './menu'
 import { SearchPalette } from './SearchPalette'
 import { SettingsDialog } from './SettingsDialog'
@@ -44,6 +45,7 @@ export function AppLayout() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const status = useServerStatus()
   const current = MENU.find((item) => isCurrent(item.path, pathname))
+  const layout = useMemo<LayoutContext>(() => ({ openSearch: () => setIsSearchOpen(true) }), [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -130,7 +132,7 @@ export function AppLayout() {
           </div>
         </header>
         <div className="min-h-0 flex-1 overflow-auto">
-          <Outlet />
+          <Outlet context={layout} />
         </div>
       </SidebarInset>
       <SearchPalette open={isSearchOpen} onOpenChange={setIsSearchOpen} />

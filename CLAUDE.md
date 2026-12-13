@@ -37,6 +37,7 @@
 - **첨부 파일** (#14): 올린 파일은 `데이터 폴더/attachments/{종류}-{id}/`에 서버가 만든 이름으로 둔다. 기존 앱이 PC 경로로 저장한 첨부는 그 경로의 파일을 읽어 보내고, 지울 때 파일은 건드리지 않는다. 화면은 `components/Attachments.tsx`를 쓴다.
 - **할 일 알림** (#15): 서버가 15초마다 확인해 `alerts` 이벤트로 보낸다(`alert` 패키지). 화면은 `app/AlertPanel.tsx`. 테스트에서는 주기 확인을 끈다(`onebyone.remind.enabled=false`).
 - **날짜와 시각의 저장**: `hibernate.type.java_time_use_direct_jdbc=true`를 지우지 않는다(지우면 시각 열이 9시간 어긋난다). 기존 앱과 값을 나눠 쓰는 열을 다루는 테스트는 API 왕복만 보지 말고 DB의 값을 SQL로 직접 확인한다.
+- **홈** (#16): 규칙은 `frontend/src/work/home.ts`. "최근 회의"와 "스크럼" 칸은 해당 API가 생기는 #21, #18·#19에서 넣는다. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
 
 ## 아직 정하지 않은 사항
 
