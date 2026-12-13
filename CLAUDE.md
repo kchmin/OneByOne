@@ -50,6 +50,7 @@
 - **회의 뒤에 하는 일** (#27): `meeting/FollowupService.afterMeeting`이 회의록이 완성된 뒤(녹음 종료, 가져오기 끝)에 설정대로 할 일 등록 등을 한다. 화면에 한 줄로 알릴 것은 `notice` 이벤트(`{message}`)로 보내면 화면 틀이 띄운다.
 - **발언자 구분** (#28): `meeting/DiarizeService`가 엔진 폴더의 sherpa-onnx를 돌린다(음성 인식과 같은 방식). 테스트에서는 `setRunner`로 엔진 실행을 바꿔 끼운다. 회의에 딸린 오래 걸리는 작업의 상태는 `meetingJob` 이벤트(`MeetingJobState`)로 알린다.
 - **회의 결과 메일** (#29): `meeting/MailService`(초안은 `meetings.followup_mail`), 화면은 `meeting/MailPane.tsx`. 상태는 발언자 구분과 같은 `meetingJob` 이벤트(`job: "mail"`). 새 임시 설정에서는 "회의가 끝나면 자동으로"가 모두 켜져 있으므로, 브라우저 확인 스크립트는 필요 없는 것을 먼저 끈다.
+- **글쓰기 화면의 공통** (#30): 모델 상태는 `app/useLlmStatus.ts`와 `app/LlmStatusNote.tsx`로 보여 준다(설정이 바뀌면 서버가 `configChanged`를 보낸다). 여러 개 가운데 하나를 고르는 단추 줄은 `components/Choice.tsx`. 오래 걸리는 글쓰기 요청은 다 쓸 때까지 기다리는 `POST`로 하고, 쓰는 중인 글은 이벤트로, 멈춘 것은 응답의 `cancelled`로 알린다(`mail/MailRewriteService` 참고).
 
 ## 아직 정하지 않은 사항
 

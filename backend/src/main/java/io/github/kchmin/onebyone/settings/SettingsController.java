@@ -1,6 +1,7 @@
 package io.github.kchmin.onebyone.settings;
 
 import java.net.URI;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.kchmin.onebyone.common.BadRequestException;
 import io.github.kchmin.onebyone.meeting.RecordingService;
+import io.github.kchmin.onebyone.realtime.EventHub;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,19 +23,23 @@ import jakarta.validation.constraints.NotNull;
 @RequestMapping("/api")
 public class SettingsController {
 
+	/** 설정이 바뀌면 알린다. */
+	public static final String CHANGED = "configChanged";
 	private static final Set<String> PROVIDERS = Set.of(AppSettings.PROVIDER_OLLAMA, AppSettings.PROVIDER_CLAUDE);
 	private static final Set<String> LANGUAGES = Set.of("ko", "en", "ja", "zh", "auto");
 
 	private final SettingsStore store;
 	private final StatusService statusService;
 	private final RecordingService recording;
+	private final EventHub hub;
 	private final String datasourceUrl;
 	private final String datasourceUser;
 
 	public SettingsController(SettingsStore store, StatusService statusService, RecordingService recording,
-			@Value("${spring.datasource.url}") String datasourceUrl,
+			EventHub hub, @Value("${spring.datasource.url}") String datasourceUrl,
 			@Value("${spring.datasource.username}") String datasourceUser) {
 		this.store = store;
+		this.hub = hub;
 		this.recording = recording;
 		this.statusService = statusService;
 		this.datasourceUrl = datasourceUrl;
@@ -102,6 +108,8 @@ public class SettingsController {
 				new AppSettings.Stt(request.stt().language()),
 				request.recordingsDir().trim(),
 				request.after()));
+		// 모델 상태를 보여 주는 화면들이 다시 읽게 한다.
+		hub.publish(CHANGED, Map.of());
 		return statusService.status();
 	}
 

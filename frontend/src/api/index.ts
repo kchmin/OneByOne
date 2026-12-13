@@ -5,6 +5,7 @@ import type {
   CalendarEvent,
   EventPatch,
   ImportState,
+  MailRequest,
   Meeting,
   MeetingJobState,
   MeetingPatch,
@@ -128,6 +129,13 @@ export const api = {
   saveFollowupMail: (meetingId: number, text: string) => http.put<Meeting>(`/meetings/${meetingId}/mail`, { text }),
   /** 이 회의에서 돌고 있거나 돌았던 작업(발언자 구분, 메일 초안)의 상태 */
   getMeetingJobs: (meetingId: number) => http.get<MeetingJobState[]>(`/meetings/${meetingId}/jobs`),
+  /**
+   * 메일 초안을 고른 말투로 다시 쓴다. 다 쓸 때까지 기다린다. 쓰는 중인 글은 mailProgress 이벤트로 온다.
+   * 도중에 멈췄으면 cancelled가 true이고 text는 null이다.
+   */
+  rewriteMail: (request: MailRequest) => http.post<{ text: string | null; cancelled: boolean }>('/mail/rewrite', request),
+  /** 쓰고 있는 메일 다듬기를 멈춘다. */
+  cancelMail: () => http.post<void>('/mail/cancel'),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

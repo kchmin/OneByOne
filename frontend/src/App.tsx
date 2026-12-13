@@ -9,6 +9,7 @@ import { CalendarPage } from '@/pages/CalendarPage'
 import { DesignPage } from '@/pages/DesignPage'
 import { HomePage } from '@/pages/HomePage'
 import { KanbanPage } from '@/pages/KanbanPage'
+import { MailPage } from '@/pages/MailPage'
 import { MeetingsPage } from '@/pages/MeetingsPage'
 import { MemoPage } from '@/pages/MemoPage'
 import { ScrumPage } from '@/pages/ScrumPage'
@@ -24,7 +25,8 @@ const PAGES: Record<string, ReactNode> = {
   '/memo': <MemoPage />,
   '/scrum': <ScrumPage />,
   '/meetings': <MeetingsPage />,
-  '/calendar': <CalendarPage />
+  '/calendar': <CalendarPage />,
+  '/mail': <MailPage />
 }
 
 const router = createBrowserRouter([

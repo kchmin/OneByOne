@@ -31,7 +31,7 @@ export const MENU: MenuItem[] = [
   { path: '/calendar', label: '달력', icon: CalendarDays },
   { path: '/meetings', label: '회의', icon: Mic },
   { path: '/memo', label: '메모', icon: StickyNote },
-  { path: '/mail', label: '메일', icon: Mail, issues: [30] },
+  { path: '/mail', label: '메일', icon: Mail },
   { path: '/report', label: '보고서', icon: ChartColumn, issues: [31] },
   { path: '/orders', label: '작업 지시', icon: Bot, issues: [34, 35] },
   { path: '/rag', label: '문서 Q&A', icon: LibraryBig, issues: [32, 33] }
