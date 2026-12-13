@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.kchmin.onebyone.common.BadRequestException;
 import io.github.kchmin.onebyone.common.NotFoundException;
+import io.github.kchmin.onebyone.realtime.EventHub;
 
 /** 회의록 작성. 기존 앱의 regenerateMinutes, getMinutesState, exportMinutes를 대신한다. */
 @RestController
@@ -34,9 +36,13 @@ public class MinutesController {
 	private final MeetingReader reader;
 	private final RecordingService recording;
 	private final ImportService importer;
+	private final MeetingTaskService meetingTasks;
+	private final EventHub hub;
 
 	public MinutesController(MinutesService minutes, MeetingReader reader, RecordingService recording,
-			ImportService importer) {
+			ImportService importer, MeetingTaskService meetingTasks, EventHub hub) {
+		this.meetingTasks = meetingTasks;
+		this.hub = hub;
 		this.minutes = minutes;
 		this.reader = reader;
 		this.recording = recording;
@@ -61,6 +67,16 @@ public class MinutesController {
 		}
 		reader.find(id).orElseThrow(() -> new NotFoundException("회의", id));
 		Thread.ofVirtual().start(() -> minutes.regenerate(id));
+	}
+
+	/** 회의록의 "할 일" 항목을 할 일로 등록한다. 이미 등록한 것은 건너뛴다. 새로 등록한 개수를 돌려준다. */
+	@PostMapping("/api/meetings/{id}/tasks/import")
+	public Map<String, Integer> importTasks(@PathVariable Integer id) {
+		int added = meetingTasks.importTasks(id);
+		if (added > 0) {
+			hub.publish("tasksChanged", Map.of());
+		}
+		return Map.of("added", added);
 	}
 
 	/** 회의 정보, 회의록, 발언 기록을 Markdown 파일 하나로 내려받는다. */

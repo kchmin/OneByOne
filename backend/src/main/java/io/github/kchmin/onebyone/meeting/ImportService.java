@@ -58,6 +58,7 @@ public class ImportService {
 	private final SttEngine stt;
 	private final EventHub hub;
 	private final MinutesService minutes;
+	private final FollowupService followup;
 
 	private final Map<Integer, ImportState> states = new ConcurrentHashMap<>();
 	/** 파일을 올린 순서대로 하나씩 처리한다. */
@@ -67,8 +68,9 @@ public class ImportService {
 
 	public ImportService(@Value("${onebyone.engine-dir}") String engineDir,
 			@Value("${onebyone.data-dir}") String dataDir, JdbcTemplate jdbc, SettingsStore settings, SttEngine stt,
-			EventHub hub, MinutesService minutes) {
+			EventHub hub, MinutesService minutes, FollowupService followup) {
 		this.minutes = minutes;
+		this.followup = followup;
 		this.ffmpeg = Path.of(engineDir, "ffmpeg", "ffmpeg.exe");
 		this.uploads = Path.of(dataDir, "imports");
 		this.jdbc = jdbc;
@@ -176,6 +178,8 @@ public class ImportService {
 			// 회의록을 다 쓴 뒤에 다음 파일로 넘어간다. 회의록을 쓰지 못해도(이유는 회의록 상태에 남는다) 가져오기는 끝난 것이다.
 			minutes.finish(id);
 			set(new ImportState(id, ImportState.DONE, 1, null));
+			// 할 일 등록 등은 뒤에서 이어서 한다. 다음 파일은 기다리지 않고 시작한다.
+			Thread.ofVirtual().start(() -> followup.afterMeeting(id));
 		} catch (RuntimeException | IOException ex) {
 			if (closed) {
 				return;

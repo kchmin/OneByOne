@@ -55,12 +55,14 @@ public class RecordingService {
 	private final SttEngine stt;
 	private final EventHub hub;
 	private final MinutesService minutes;
+	private final FollowupService followup;
 
 	private Session current;
 
 	public RecordingService(MeetingReader reader, JdbcTemplate jdbc, SettingsStore settings, SttEngine stt,
-			EventHub hub, MinutesService minutes) {
+			EventHub hub, MinutesService minutes, FollowupService followup) {
 		this.minutes = minutes;
+		this.followup = followup;
 		this.reader = reader;
 		this.jdbc = jdbc;
 		this.settings = settings;
@@ -220,9 +222,12 @@ public class RecordingService {
 		}
 	}
 
-	/** 녹음이 끝난 뒤의 일: 남은 발언까지 회의록에 반영한다. 기다리지 않는다. */
+	/** 녹음이 끝난 뒤의 일: 남은 발언까지 회의록에 반영하고, 이어서 할 일 등록 등을 한다. 기다리지 않는다. */
 	private void afterRecording(Integer id) {
-		Thread.ofVirtual().start(() -> minutes.finish(id));
+		Thread.ofVirtual().start(() -> {
+			minutes.finish(id);
+			followup.afterMeeting(id);
+		});
 	}
 
 	private void finish(Session session, byte[] finalAudio, Long durationMs) {

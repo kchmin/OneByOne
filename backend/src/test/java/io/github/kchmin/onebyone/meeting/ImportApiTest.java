@@ -92,6 +92,9 @@ class ImportApiTest {
 	@MockitoBean
 	private MinutesService minutes;
 
+	@MockitoBean
+	private FollowupService followup;
+
 	private final JsonMapper mapper = JsonMapper.builder().build();
 	private final List<Integer> created = new ArrayList<>();
 
@@ -193,8 +196,10 @@ class ImportApiTest {
 
 		assertThat(waitUntilIdle(id)).isEqualTo("done");
 		verify(stt).start("ko");
-		// 받아 적기가 끝나면 회의록을 쓴다.
-		verify(minutes).finish(id);
+		// 받아 적기가 끝나면 회의록을 쓰고, 그 뒤에 할 일 등록 등을 한다.
+		org.mockito.InOrder order = org.mockito.Mockito.inOrder(minutes, followup);
+		order.verify(minutes).finish(id);
+		order.verify(followup, org.mockito.Mockito.timeout(2000)).afterMeeting(id);
 		Map<String, Object> row = jdbc.queryForMap(
 				"select title, status, audio_path, audio_duration_ms, started_at, ended_at from meetings where id = ?", id);
 		assertThat(row.get("title")).isEqualTo("주간 회의");
@@ -244,6 +249,7 @@ class ImportApiTest {
 		JsonNode state = send(get(URL + "/" + id + "/import"), 200);
 		assertThat(state.get("error").asString()).startsWith("소리를 읽을 수 없는 파일입니다.");
 		verify(minutes, never()).finish(id);
+		verify(followup, never()).afterMeeting(id);
 		JsonNode meeting = send(get(URL + "/" + id), 200);
 		assertThat(meeting.get("title").asString()).isEqualTo("메모");
 		// 재생용 파일이 만들어지지 않았으므로 녹음이 없는 회의다.

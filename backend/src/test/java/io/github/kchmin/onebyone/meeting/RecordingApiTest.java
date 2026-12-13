@@ -86,6 +86,9 @@ class RecordingApiTest {
 	@MockitoBean
 	private MinutesService minutes;
 
+	@MockitoBean
+	private FollowupService followup;
+
 	private final JsonMapper mapper = JsonMapper.builder().build();
 	private final List<Integer> created = new ArrayList<>();
 
@@ -167,8 +170,10 @@ class RecordingApiTest {
 		assertThat(done.get("segments").get(1).get("endMs").intValue()).isEqualTo(7000);
 		assertThat(done.get("segments").get(1).get("speaker").isNull()).isTrue();
 		assertThat(Files.readAllBytes(file)).containsExactly(1, 2, 3, 4, 5);
-		// 녹음이 끝나면 남은 발언까지 회의록에 반영한다.
-		verify(minutes, timeout(2000)).finish(id);
+		// 녹음이 끝나면 남은 발언까지 회의록에 반영하고, 그 뒤에 할 일 등록 등을 한다.
+		org.mockito.InOrder order = org.mockito.Mockito.inOrder(minutes, followup);
+		order.verify(minutes, timeout(2000)).finish(id);
+		order.verify(followup, timeout(2000)).afterMeeting(id);
 		assertThat(jdbc.queryForObject("select count(*) from transcript_segments where meeting_id = ?", Integer.class, id))
 				.isEqualTo(2);
 		assertThat(row(id).get("status")).isEqualTo("done");

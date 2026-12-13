@@ -1,6 +1,7 @@
 import { Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { subscribe } from '@/api/events'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import {
   Sidebar,
@@ -66,6 +67,9 @@ export function AppLayout() {
     toast.error(rec.error)
     clearRecError()
   }, [rec.error])
+
+  // 서버가 뒤에서 한 일을 알린다. (회의가 끝난 뒤의 할 일 등록 등)
+  useEffect(() => subscribe<{ message: string }>('notice', (notice) => toast(notice.message)), [])
 
   // 녹음 중에 창을 닫거나 새로 고치면 녹음이 끊기므로 브라우저가 한 번 물어보게 한다.
   useEffect(() => {

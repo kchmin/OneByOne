@@ -51,9 +51,10 @@ export function MeetingDetail({ id, onDeleted }: Props) {
     try {
       setMeeting(await api.getMeeting(id))
     } catch (cause) {
-      // 없는 회의(404)는 알림 대신 화면에 적는다.
-      setMeeting((current) => current ?? null)
-      if (!(cause instanceof ApiError && cause.status === 404)) toast.error(errorMessage(cause))
+      // 없는 회의(404)는 알림 대신 화면에 적는다. 보고 있던 회의가 다른 곳에서 지워진 경우도 같다.
+      const isMissing = cause instanceof ApiError && cause.status === 404
+      setMeeting((current) => (isMissing ? null : (current ?? null)))
+      if (!isMissing) toast.error(errorMessage(cause))
     }
   }, [id])
 
@@ -420,6 +421,25 @@ export function MeetingDetail({ id, onDeleted }: Props) {
                   onClick={() => (meeting.minutes.trim() ? setIsConfirmingRegenerate(true) : void handleRegenerate())}
                 >
                   다시 생성
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isGenerating || !/할\s*일/.test(meeting.minutes)}
+                  title="회의록의 '할 일' 항목을 할 일 목록에 등록합니다"
+                  onClick={() =>
+                    void api.importMeetingTasks(id).then(
+                      (count) =>
+                        toast.success(
+                          count > 0
+                            ? `할 일 ${count}건을 등록했습니다. 할 일·칸반 화면에서 볼 수 있습니다.`
+                            : '새로 등록할 할 일이 없습니다.'
+                        ),
+                      (cause: unknown) => toast.error(errorMessage(cause))
+                    )
+                  }
+                >
+                  할 일 등록
                 </Button>
                 <Button
                   variant="secondary"

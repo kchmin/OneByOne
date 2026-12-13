@@ -112,6 +112,9 @@ export const api = {
   getMinutesState: (id: number) => http.get<MinutesState | null>(`/meetings/${id}/minutes`),
   /** 회의 정보, 회의록, 발언 기록을 담은 Markdown 파일의 주소 (내려받기) */
   minutesExportUrl: (id: number) => `/api/meetings/${id}/minutes/export`,
+  /** 회의록의 "할 일" 항목을 할 일로 등록한다. 새로 등록된 개수를 돌려준다. */
+  importMeetingTasks: (meetingId: number) =>
+    http.post<{ added: number }>(`/meetings/${meetingId}/tasks/import`).then((result) => result.added),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

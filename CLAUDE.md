@@ -47,6 +47,7 @@
 - **녹음** (#24): 화면은 `meeting/recorder.ts`(녹음 상태는 `useSyncExternalStore(subscribeRec, getRecState)`), 서버는 `meeting/RecordingService`. 녹음할 소리와 마이크는 브라우저에 저장한다(`meeting/recordingPrefs.ts`). 브라우저로 확인할 때는 **먼저 설정의 녹음 파일 저장 폴더를 임시 폴더로 바꾼다**(기본값이 기존 앱의 녹음 폴더다). 마이크 대신 소리 파일을 넣으려면 Edge를 `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=파일.wav`로 띄운다. 받아 적은 문장은 `segment` 이벤트로 온다.
 - **녹음 파일 가져오기** (#25): 서버는 `meeting/ImportService`(ffmpeg는 `엔진 폴더/ffmpeg/ffmpeg.exe`), 상태는 `import` 이벤트. 말 구간 자르기는 화면(`meeting/segmenter.ts`)과 서버(`stt/Segmenter`)에 같은 규칙으로 있으므로 한쪽을 바꾸면 다른 쪽도 바꾼다. ffmpeg가 필요한 테스트는 `ONEBYONE_ENGINE_DIR`을 줘야 돈다.
 - **회의록** (#26): `meeting/MinutesService`(녹음 중에는 `startLive`, 끝나면 `finish`가 다 쓸 때까지 기다린다). 글 다듬기는 `MinutesText`. 쓰는 중인 글은 `minutes` 이벤트. 회의록을 쓰는 다른 서비스의 테스트에서는 `MinutesService`를 `@MockitoBean`으로 바꾼다(그대로 두면 이 PC의 Ollama를 부를 수 있다).
+- **회의 뒤에 하는 일** (#27): `meeting/FollowupService.afterMeeting`이 회의록이 완성된 뒤(녹음 종료, 가져오기 끝)에 설정대로 할 일 등록 등을 한다. 화면에 한 줄로 알릴 것은 `notice` 이벤트(`{message}`)로 보내면 화면 틀이 띄운다.
 
 ## 아직 정하지 않은 사항
 
