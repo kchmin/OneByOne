@@ -136,6 +136,13 @@ export const api = {
   rewriteMail: (request: MailRequest) => http.post<{ text: string | null; cancelled: boolean }>('/mail/rewrite', request),
   /** 쓰고 있는 메일 다듬기를 멈춘다. */
   cancelMail: () => http.post<void>('/mail/cancel'),
+  /** 기간(from ~ to) 동안의 업무를 모은 보고서 초안 (마크다운) */
+  buildReport: (from: string, to: string, title: string) =>
+    http
+      .get<{ text: string }>(`/report?from=${from}&to=${to}&title=${encodeURIComponent(title)}`)
+      .then((report) => report.text),
+  /** 초안을 보고서 문체로 다듬는다. 다 쓸 때까지 기다린다. 쓰는 중인 글은 reportProgress 이벤트로 온다. */
+  polishReport: (draft: string) => http.post<{ text: string }>('/report/polish', { draft }).then((report) => report.text),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

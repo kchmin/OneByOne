@@ -1022,3 +1022,17 @@ button:not(.text-destructive) > .rec-dot {
 .dark .speaker-5 { --speaker-bg: #33235a; --speaker-fg: #c4a8ff; }
 .dark .speaker-6 { --speaker-bg: #103a40; --speaker-fg: #7fd3dd; }
 .dark .speaker-7 { --speaker-bg: #4a1c38; --speaker-fg: #f5a3d0; }
+
+/* 업무 보고서 본문. 회의록(.minutes)보다 조금 크게 보여 준다. */
+.report-body {
+  padding: 18px 26px;
+  font-size: 15px;
+}
+.report-body h1 {
+  font-size: 20px;
+}
+.report-body h2 {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+  font-size: 16px;
+}
