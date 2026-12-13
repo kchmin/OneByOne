@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { toast } from 'sonner'
 import { api, ApiError } from '@/api'
 import { subscribe } from '@/api/events'
-import type { Sprint, Task, TaskPatch } from '@/shared/types'
+import type { CalendarEvent, EventPatch, Sprint, Task, TaskPatch } from '@/shared/types'
 import { WorkContext, type Work } from './WorkContext'
 
 const errorMessage = (error: unknown) => (error instanceof ApiError ? error.message : '알 수 없는 오류가 났습니다.')
@@ -12,12 +12,15 @@ const RELOAD_DELAY_MS = 300
 
 export function WorkProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>([])
+  const [events, setEvents] = useState<CalendarEvent[]>([])
   const [sprints] = useState<Sprint[]>([])
   const [isLoaded, setIsLoaded] = useState(false)
 
   const reload = useCallback(async () => {
     try {
-      setTasks(await api.listTasks())
+      const [nextTasks, nextEvents] = await Promise.all([api.listTasks(), api.listEvents()])
+      setTasks(nextTasks)
+      setEvents(nextEvents)
       setIsLoaded(true)
     } catch (error) {
       toast.error(errorMessage(error))
@@ -28,16 +31,17 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     void reload()
   }, [reload])
 
-  // 다른 탭이나 서버 쪽에서 할 일이 바뀌면 다시 읽는다.
+  // 다른 탭이나 서버 쪽에서 할 일이나 일정이 바뀌면 다시 읽는다.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const unsubscribe = subscribe('tasksChanged', () => {
+    const handleChanged = () => {
       clearTimeout(timer)
       timer = setTimeout(() => void reload(), RELOAD_DELAY_MS)
-    })
+    }
+    const unsubscribes = [subscribe('tasksChanged', handleChanged), subscribe('eventsChanged', handleChanged)]
     return () => {
       clearTimeout(timer)
-      unsubscribe()
+      unsubscribes.forEach((unsubscribe) => unsubscribe())
     }
   }, [reload])
 
@@ -82,9 +86,34 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [run]
   )
 
+  const addEvent = useCallback(
+    async (patch: EventPatch) => {
+      const event = await run(() => api.createEvent(patch))
+      if (event) setEvents((list) => (list.some((e) => e.id === event.id) ? list : [...list, event]))
+    },
+    [run]
+  )
+
+  const patchEvent = useCallback(
+    async (id: number, patch: EventPatch) => {
+      setEvents((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)))
+      const event = await run(() => api.updateEvent(id, patch))
+      if (event) setEvents((list) => list.map((e) => (e.id === id ? event : e)))
+    },
+    [run]
+  )
+
+  const removeEvent = useCallback(
+    async (id: number) => {
+      setEvents((list) => list.filter((e) => e.id !== id))
+      await run(() => api.deleteEvent(id))
+    },
+    [run]
+  )
+
   const work = useMemo<Work>(
-    () => ({ tasks, sprints, isLoaded, reload, addTask, patchTask, removeTask }),
-    [tasks, sprints, isLoaded, reload, addTask, patchTask, removeTask]
+    () => ({ tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, addEvent, patchEvent, removeEvent }),
+    [tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, addEvent, patchEvent, removeEvent]
   )
 
   return <WorkContext.Provider value={work}>{children}</WorkContext.Provider>

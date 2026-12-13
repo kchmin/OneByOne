@@ -31,7 +31,9 @@
 - **서식 있는 글** (#10): `components/RichText.tsx`(Tiptap). 저장하는 HTML은 기존 앱이 허용하는 태그만 쓴다(`src/lib/richtext.ts`). 형광펜은 `<mark>`가 아니라 배경색으로 넣는다.
 - **화면의 바깥 요소**: 화면 틀이 이미 `<main>`이므로 각 화면의 맨 바깥은 `<div>`로 한다.
 - **화면 확인**: 화면을 만들면 빌드만 보지 말고 백엔드와 개발 서버를 띄워 브라우저로 실제 동작과 콘솔 오류를 확인한다. 이 PC에는 `win/node_modules`의 playwright-core와 Edge가 있다.
-- **화면 라이브러리** (쓰는 화면을 만들 때 설치): dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
+- **화면 라이브러리**: dnd-kit(칸반), Tiptap(서식 있는 글), lucide는 쓰고 있다. react-markdown, Recharts는 쓰는 화면을 만들 때 설치한다. 달력은 기존 앱의 달력을 그대로 옮겼고 FullCalendar는 쓰지 않는다 (#12).
+- **달력** (#12): 배치 규칙은 `frontend/src/work/calendar.ts`, 모양은 `index.css`의 `.cal-*`. 일정 API의 주소는 `/api/calendar-events`다(`/api/events`는 실시간 이벤트 연결).
+- **화면 높이**: 화면 틀이 창 높이에 고정돼 있다. 화면을 꽉 채우는 화면(달력, 칸반)은 맨 바깥에 `h-full`을 주고, 긴 화면은 그냥 두면 안쪽에서 스크롤된다.
 
 ## 아직 정하지 않은 사항
 

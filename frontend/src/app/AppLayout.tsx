@@ -119,7 +119,8 @@ export function AppLayout() {
           </div>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
+      {/* 높이를 창에 맞춰 고정한다. 그래야 달력·칸반처럼 화면을 꽉 채우는 화면이 넘치지 않고, 긴 화면은 안쪽에서 스크롤된다. */}
+      <SidebarInset className="h-svh min-h-0">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <SidebarTrigger aria-label="메뉴 접기/펴기" />
           <span className="font-medium">{current?.label ?? 'OneByOne'}</span>

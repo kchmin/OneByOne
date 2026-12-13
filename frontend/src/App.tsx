@@ -5,6 +5,7 @@ import { MENU } from '@/app/menu'
 import { ThemeProvider } from '@/app/theme'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { CalendarPage } from '@/pages/CalendarPage'
 import { DesignPage } from '@/pages/DesignPage'
 import { KanbanPage } from '@/pages/KanbanPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
@@ -14,7 +15,8 @@ import { WorkProvider } from '@/work/WorkProvider'
 /** 만든 화면. 여기에 없는 메뉴는 "아직 만들지 않은 화면"으로 보인다. */
 const PAGES: Record<string, ReactNode> = {
   '/todo': <TodoPage />,
-  '/kanban': <KanbanPage />
+  '/kanban': <KanbanPage />,
+  '/calendar': <CalendarPage />
 }
 
 const router = createBrowserRouter([

@@ -1,4 +1,4 @@
-import type { AppConfig, SystemStatus, Task, TaskPatch } from '@/shared/types'
+import type { AppConfig, CalendarEvent, EventPatch, SystemStatus, Task, TaskPatch } from '@/shared/types'
 import { http } from './http'
 
 export { ApiError } from './http'
@@ -24,5 +24,11 @@ export const api = {
   createTask: (patch: TaskPatch) => http.post<Task>('/tasks', patch),
   /** 보낸 항목만 바뀐다. null로 보낸 항목은 비워진다. */
   updateTask: (id: number, patch: TaskPatch) => http.patch<Task>(`/tasks/${id}`, patch),
-  deleteTask: (id: number) => http.delete(`/tasks/${id}`)
+  deleteTask: (id: number) => http.delete(`/tasks/${id}`),
+
+  // 주소가 /events가 아닌 것은 그 주소를 실시간 이벤트 연결이 쓰고 있어서다.
+  listEvents: () => http.get<CalendarEvent[]>('/calendar-events'),
+  createEvent: (patch: EventPatch) => http.post<CalendarEvent>('/calendar-events', patch),
+  updateEvent: (id: number, patch: EventPatch) => http.patch<CalendarEvent>(`/calendar-events/${id}`, patch),
+  deleteEvent: (id: number) => http.delete(`/calendar-events/${id}`)
 }

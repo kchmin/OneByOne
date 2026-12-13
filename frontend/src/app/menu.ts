@@ -28,7 +28,7 @@ export const MENU: MenuItem[] = [
   { path: '/todo', label: '할 일', icon: SquareCheck },
   { path: '/kanban', label: '칸반', icon: Columns3 },
   { path: '/scrum', label: '스크럼', icon: Flag, issues: [18, 19] },
-  { path: '/calendar', label: '달력', icon: CalendarDays, issues: [12, 13] },
+  { path: '/calendar', label: '달력', icon: CalendarDays, issues: [13] },
   { path: '/meetings', label: '회의', icon: Mic, issues: [21] },
   { path: '/memo', label: '메모', icon: StickyNote, issues: [17] },
   { path: '/mail', label: '메일', icon: Mail, issues: [30] },
