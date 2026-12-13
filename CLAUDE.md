@@ -31,7 +31,7 @@
 - **서식 있는 글** (#10): `components/RichText.tsx`(Tiptap). 저장하는 HTML은 기존 앱이 허용하는 태그만 쓴다(`src/lib/richtext.ts`). 형광펜은 `<mark>`가 아니라 배경색으로 넣는다.
 - **화면의 바깥 요소**: 화면 틀이 이미 `<main>`이므로 각 화면의 맨 바깥은 `<div>`로 한다.
 - **화면 확인**: 화면을 만들면 빌드만 보지 말고 백엔드와 개발 서버를 띄워 브라우저로 실제 동작과 콘솔 오류를 확인한다. 이 PC에는 `win/node_modules`의 playwright-core와 Edge가 있다.
-- **화면 라이브러리**: dnd-kit(칸반), Tiptap(서식 있는 글), lucide는 쓰고 있다. react-markdown, Recharts는 쓰는 화면을 만들 때 설치한다. 달력은 기존 앱의 달력을 그대로 옮겼고 FullCalendar는 쓰지 않는다 (#12).
+- **화면 라이브러리**: dnd-kit(칸반), Tiptap(서식 있는 글), lucide는 쓰고 있다. react-markdown(회의록)도 쓰고 있다. Recharts는 쓰는 화면을 만들 때 설치한다. 달력은 기존 앱의 달력을 그대로 옮겼고 FullCalendar는 쓰지 않는다 (#12).
 - **달력** (#12, #13): 월간 배치 규칙은 `frontend/src/work/calendar.ts`, 주간·일간은 `work/week.ts`와 `work/WeekView.tsx`. 모양은 `index.css`의 `.cal-*`, `.week-*`. 일정 API의 주소는 `/api/calendar-events`다(`/api/events`는 실시간 이벤트 연결).
 - **화면 높이**: 화면 틀이 창 높이에 고정돼 있다. 화면을 꽉 채우는 화면(달력, 칸반)은 맨 바깥에 `h-full`을 주고, 긴 화면은 그냥 두면 안쪽에서 스크롤된다.
 - **첨부 파일** (#14): 올린 파일은 `데이터 폴더/attachments/{종류}-{id}/`에 서버가 만든 이름으로 둔다. 기존 앱이 PC 경로로 저장한 첨부는 그 경로의 파일을 읽어 보내고, 지울 때 파일은 건드리지 않는다. 화면은 `components/Attachments.tsx`를 쓴다.
@@ -39,8 +39,9 @@
 - **날짜와 시각의 저장**: `hibernate.type.java_time_use_direct_jdbc=true`를 지우지 않는다(지우면 시각 열이 9시간 어긋난다). 기존 앱과 값을 나눠 쓰는 열을 다루는 테스트는 API 왕복만 보지 말고 DB의 값을 SQL로 직접 확인한다.
 - **메모판** (#17): 자리 계산은 서버의 `memo/MemoLayout`, 화면은 `pages/MemoPage.tsx`와 `memo/Note.tsx`. 메모지와 할 일이 연결되면 한쪽을 고칠 때 다른 쪽도 바뀌므로 `memosChanged`와 `tasksChanged`를 함께 알린다. 메모지는 어두운 화면에서도 종이 색과 어두운 글자를 쓴다.
 - **스크럼** (#18): 계산은 `frontend/src/work/scrum.ts`, 스프린트도 `useWork()`로 읽고 바꾼다. 할 일을 스프린트에 넣고 빼는 것은 할 일 수정(`sprintId`)이다. 번다운 차트는 기존 앱의 SVG를 옮긴 것이라 Recharts를 쓰지 않는다(`work/Burndown.tsx`). 데일리 스크럼(#19)의 계산은 `work/daily.ts`, 기록은 `useScrumLogs()`로 읽는다.
-- **전체 검색** (#20): 서버는 `search` 패키지(기존 앱의 SQL 그대로, `JdbcTemplate`), 화면은 `app/SearchPalette.tsx`와 `app/search.ts`. 결과를 고르면 할 일·일정은 화면 틀이 편집 창을 열고, 나머지는 주소로 넘긴다: `/memo?focus=번호`, `/scrum?daily=날짜`, `/meetings?meeting=번호`(#21에서 받는다).
-- **홈** (#16): 규칙은 `frontend/src/work/home.ts`. "최근 회의" 칸은 #21에서 넣는다. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
+- **전체 검색** (#20): 서버는 `search` 패키지(기존 앱의 SQL 그대로, `JdbcTemplate`), 화면은 `app/SearchPalette.tsx`와 `app/search.ts`. 결과를 고르면 할 일·일정은 화면 틀이 편집 창을 열고, 나머지는 주소로 넘긴다: `/memo?focus=번호`, `/scrum?daily=날짜`, `/meetings/번호`.
+- **홈** (#16): 규칙은 `frontend/src/work/home.ts`. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
+- **회의** (#21): 읽기는 `meeting/MeetingReader`(기존 앱의 SQL, `JdbcTemplate`), 쓰기는 `MeetingService`. 화면은 `pages/MeetingsPage.tsx`(목록)와 `meeting/MeetingDetail.tsx`(상세), 주소는 `/meetings/번호`. 회의 목록은 `useMeetings()`로 읽는다(달력, 홈도 같다). 녹음 파일의 경로는 화면으로 보내지 않고 `/api/meetings/{id}/audio`로 듣는다. 바뀌면 `meetingChanged`에 회의 번호를 담아 알린다. react-markdown은 설치돼 있다.
 
 ## 아직 정하지 않은 사항
 

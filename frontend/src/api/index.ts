@@ -4,6 +4,9 @@ import type {
   AttachmentOwner,
   CalendarEvent,
   EventPatch,
+  Meeting,
+  MeetingPatch,
+  MeetingSummary,
   SearchResult,
   ScrumLog,
   ScrumLogPatch,
@@ -72,6 +75,17 @@ export const api = {
 
   /** 회의, 할 일, 일정, 메모, 데일리 스크럼을 한 번에 찾는다. */
   search: (query: string) => http.get<SearchResult[]>(`/search?q=${encodeURIComponent(query)}`),
+
+  /** 회의 목록 (최근 회의부터). query: 찾을 말 (제목, 장소, 참석자, 회의록, 발언) */
+  listMeetings: (query = '') => http.get<MeetingSummary[]>(query.trim() ? `/meetings?q=${encodeURIComponent(query)}` : '/meetings'),
+  getMeeting: (id: number) => http.get<Meeting>(`/meetings/${id}`),
+  createMeeting: (patch: MeetingPatch) => http.post<Meeting>('/meetings', patch),
+  updateMeeting: (id: number, patch: MeetingPatch) => http.patch<Meeting>(`/meetings/${id}`, patch),
+  deleteMeeting: (id: number) => http.delete(`/meetings/${id}`),
+  /** 참석자로 쓴 적이 있는 이름 */
+  listPeople: () => http.get<string[]>('/people'),
+  /** 녹음 파일의 주소 (<audio>에 넣는다) */
+  meetingAudioUrl: (id: number) => `/api/meetings/${id}/audio`,
 
   listMemos: () => http.get<Memo[]>('/memos'),
   /** columns: 메모판 한 줄에 들어가는 메모지 수 (빈자리를 찾는 데 쓴다) */

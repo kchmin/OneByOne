@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { dayDiff, formatTime, today, ymd } from '@/lib/dates'
 import { cn } from '@/lib/utils'
-import type { CalendarEvent, MeetingSummary, Task } from '@/shared/types'
+import type { CalendarEvent, Task } from '@/shared/types'
 import { itemsByDay, layoutCells, MAX_ITEMS, monthDays, shiftDays, shiftTask, type CalItem } from '@/work/calendar'
 import { EventDialog } from '@/work/EventDialog'
 import { TaskDialog } from '@/work/TaskDialog'
 import { hourAfter } from '@/work/week'
 import { WeekView } from '@/work/WeekView'
+import { useMeetings } from '@/meeting/useMeetings'
 import { useWork } from '@/work/WorkContext'
 
 type Kind = 'event' | 'meeting' | 'task'
@@ -59,7 +60,6 @@ function loadShow(): Record<Kind, boolean> {
 }
 
 /** 회의는 #21에서 불러온다. 그때까지는 달력에 회의가 나오지 않는다. */
-const NO_MEETINGS: MeetingSummary[] = []
 const NO_EVENTS: CalendarEvent[] = []
 const NO_TASKS: Task[] = []
 
@@ -83,7 +83,7 @@ export function CalendarPage() {
 
   const events = show.event ? work.events : NO_EVENTS
   const tasks = show.task ? work.tasks : NO_TASKS
-  const meetings = NO_MEETINGS
+  const { meetings } = useMeetings()
   const days = useMemo(() => monthDays(month), [month])
   const cells = useMemo(
     () => layoutCells(days.map(ymd), itemsByDay(events, meetings, tasks)),

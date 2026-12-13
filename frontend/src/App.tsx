@@ -9,6 +9,7 @@ import { CalendarPage } from '@/pages/CalendarPage'
 import { DesignPage } from '@/pages/DesignPage'
 import { HomePage } from '@/pages/HomePage'
 import { KanbanPage } from '@/pages/KanbanPage'
+import { MeetingsPage } from '@/pages/MeetingsPage'
 import { MemoPage } from '@/pages/MemoPage'
 import { ScrumPage } from '@/pages/ScrumPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
@@ -22,6 +23,7 @@ const PAGES: Record<string, ReactNode> = {
   '/kanban': <KanbanPage />,
   '/memo': <MemoPage />,
   '/scrum': <ScrumPage />,
+  '/meetings': <MeetingsPage />,
   '/calendar': <CalendarPage />
 }
 
@@ -31,8 +33,8 @@ const router = createBrowserRouter([
     children: [
       // 화면을 만들면 그 메뉴의 PlaceholderPage를 실제 화면으로 바꾼다.
       ...MENU.map((item) => ({ path: item.path, element: PAGES[item.path] ?? <PlaceholderPage item={item} /> })),
-      // 회의 하나를 여는 주소. 화면은 #21에서 만든다.
-      { path: '/meetings/:id', element: <PlaceholderPage item={MENU.find((item) => item.path === '/meetings')!} /> },
+      // 회의 하나를 여는 주소
+      { path: '/meetings/:id', element: <MeetingsPage /> },
       { path: '/design', element: <DesignPage /> },
       { path: '*', element: <p className="p-6 text-muted-foreground">없는 화면입니다.</p> }
     ]

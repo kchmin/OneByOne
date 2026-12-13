@@ -21,7 +21,7 @@ describe('전체 검색', () => {
   it('할 일과 일정은 그 자리에서 열고, 나머지는 해당 화면으로 간다', () => {
     expect(resultPath(result({ kind: 'task' }))).toBeNull()
     expect(resultPath(result({ kind: 'event' }))).toBeNull()
-    expect(resultPath(result({ kind: 'meeting', id: 12 }))).toBe('/meetings?meeting=12')
+    expect(resultPath(result({ kind: 'meeting', id: 12 }))).toBe('/meetings/12')
     expect(resultPath(result({ kind: 'memo', id: 5 }))).toBe('/memo?focus=5')
     expect(resultPath(result({ kind: 'scrum', date: '2027-01-08' }))).toBe('/scrum?daily=2027-01-08')
   })

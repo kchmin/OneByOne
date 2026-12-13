@@ -39,7 +39,7 @@ export function highlightParts(text: string, query: string): [string, string, st
  * 메모는 메모판에서 그 메모지를 찾아 강조하고, 데일리 스크럼은 그 날짜의 기록을 연다.
  */
 export function resultPath(result: SearchResult): string | null {
-  if (result.kind === 'meeting') return `/meetings?meeting=${result.id}`
+  if (result.kind === 'meeting') return `/meetings/${result.id}`
   if (result.kind === 'memo') return `/memo?focus=${result.id}`
   if (result.kind === 'scrum') return result.date ? `/scrum?daily=${result.date}` : '/scrum'
   return null

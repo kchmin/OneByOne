@@ -29,7 +29,7 @@ export const MENU: MenuItem[] = [
   { path: '/kanban', label: '칸반', icon: Columns3 },
   { path: '/scrum', label: '스크럼', icon: Flag },
   { path: '/calendar', label: '달력', icon: CalendarDays },
-  { path: '/meetings', label: '회의', icon: Mic, issues: [21] },
+  { path: '/meetings', label: '회의', icon: Mic },
   { path: '/memo', label: '메모', icon: StickyNote },
   { path: '/mail', label: '메일', icon: Mail, issues: [30] },
   { path: '/report', label: '보고서', icon: ChartColumn, issues: [31] },

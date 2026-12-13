@@ -24,7 +24,6 @@ export interface Segment {
 
 export interface Meeting extends MeetingSummary {
   attendees: string[]
-  audioPath: string | null
   audioDurationMs: number | null
   minutes: string
   segments: Segment[]

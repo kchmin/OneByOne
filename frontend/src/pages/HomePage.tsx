@@ -6,9 +6,10 @@ import { PriorityDot, PriorityPicker } from '@/components/Priority'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { addDays, dayDiff, rangeLabel, shortDate, today } from '@/lib/dates'
+import { addDays, dayDiff, rangeLabel, shortDate, today, ymd } from '@/lib/dates'
 import { cn } from '@/lib/utils'
-import type { MeetingSummary, Task } from '@/shared/types'
+import type { Task } from '@/shared/types'
+import { useMeetings } from '@/meeting/useMeetings'
 import { DAILY_FIELDS, latestLog } from '@/work/daily'
 import { EventDialog } from '@/work/EventDialog'
 import { agendaOf, dayName, homeTasks, weekOf, WEEK_ROWS, type HomeKind } from '@/work/home'
@@ -21,8 +22,8 @@ import { useWork } from '@/work/WorkContext'
 const WEEKDAYS = '일월화수목금토'
 const KIND_LABEL: Record<HomeKind, string> = { event: '일정', meeting: '회의', task: '할 일' }
 
-/** 회의는 #21에서 불러온다. 그때 "최근 회의" 칸도 함께 넣는다. */
-const NO_MEETINGS: MeetingSummary[] = []
+/** "최근 회의" 칸에 보여 주는 수 */
+const RECENT_MEETINGS = 5
 
 /** 처음 보이는 화면. 오늘 챙길 것을 한곳에 모은다. 구성은 기존 앱의 홈과 같다. */
 export function HomePage() {
@@ -49,8 +50,9 @@ export function HomePage() {
   const [scrumLogs] = useScrumLogs()
   // 데일리 스크럼은 오늘 기록, 없으면 가장 최근 기록을 보여 준다.
   const daily = latestLog(scrumLogs, now)
-  const agenda = useMemo(() => agendaOf(work.events, NO_MEETINGS, work.tasks, focus), [work.events, work.tasks, focus])
-  const week = useMemo(() => weekOf(work.events, NO_MEETINGS, work.tasks, now, shift), [work.events, work.tasks, now, shift])
+  const { meetings } = useMeetings()
+  const agenda = useMemo(() => agendaOf(work.events, meetings, work.tasks, focus), [work.events, meetings, work.tasks, focus])
+  const week = useMemo(() => weekOf(work.events, meetings, work.tasks, now, shift), [work.events, meetings, work.tasks, now, shift])
   const openTask = work.tasks.find((task) => task.id === openTaskId) ?? null
   const openEvent = work.events.find((event) => event.id === openEventId) ?? null
 
@@ -282,6 +284,34 @@ export function HomePage() {
           empty={groups.noDate.length === 0 && '기간을 정하지 않은 할 일이 없습니다.'}
         >
           {groups.noDate.map((task) => renderTask(task))}
+        </Card>
+
+        <Card
+          title="최근 회의"
+          linkLabel="회의 보기"
+          onLink={() => void navigate('/meetings')}
+          empty={meetings.length === 0 && '등록된 회의가 없습니다.'}
+        >
+          {meetings.slice(0, RECENT_MEETINGS).map((meeting) => (
+            <li
+              key={meeting.id}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent"
+              onClick={() => void navigate(`/meetings/${meeting.id}`)}
+            >
+              <span className="w-20 shrink-0 text-xs text-muted-foreground tabular-nums">
+                {shortDate(ymd(new Date(meeting.startedAt)))}
+              </span>
+              <button type="button" className="min-w-0 flex-1 truncate text-left">
+                {meeting.title}
+              </button>
+              {meeting.place && <span className="shrink-0 text-xs text-muted-foreground">{meeting.place}</span>}
+              {meeting.attendeeCount > 0 && (
+                <span className="shrink-0 rounded-sm bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                  참석 {meeting.attendeeCount}명
+                </span>
+              )}
+            </li>
+          ))}
         </Card>
 
         <section aria-label="스크럼" className="flex flex-col gap-2 rounded-xl border bg-card p-4">
