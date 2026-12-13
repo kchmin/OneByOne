@@ -37,7 +37,7 @@ paths:
 
 - 서버 호출은 API 클라이언트 계층을 거친다. 컴포넌트에서 `fetch`를 직접 부르지 않는다.
 - API 클라이언트의 함수 이름과 타입은 기존 `Api` 인터페이스(`win/src/shared/types.ts`)를 따른다.
-- 실시간 이벤트 구독은 공통 구독 함수를 쓰고, 화면을 떠날 때 끊는다.
+- 실시간 이벤트는 `src/api/events.ts`의 `subscribe`로 받고, 화면을 떠날 때(`useEffect`의 정리 함수) 끊는다. `EventSource`를 직접 만들지 않는다.
 
 ## 디자인
 

@@ -21,6 +21,7 @@
 - **백엔드**: Spring Boot 4.2, Java 21, Gradle (#2). 패키지는 `io.github.kchmin.onebyone` 아래에 기능별로 나눈다. 오류 응답은 `ApiError`(`code`, `message`, `fields`) 한 가지 형식이다.
 - **프론트엔드**: React 19, TypeScript, Vite, React Router (#3). 서버 호출은 `src/api`의 `api` 객체로만 한다. `@/`는 `src/`를 가리킨다.
 - **화면 틀** (#5): 메뉴와 주소는 `frontend/src/app/menu.ts`. 화면을 만들면 `src/App.tsx`에서 그 메뉴의 `PlaceholderPage`를 실제 화면으로 바꾸고 `menu.ts`의 이슈 번호를 지운다. shadcn/ui의 `CommandDialog`는 안쪽을 `Command`로 감싸야 한다.
+- **실시간 이벤트** (#6): SSE. 서버는 `EventHub.publish(이름, 내용)`, 화면은 `subscribe(이름, 함수)`(`frontend/src/api/events.ts`). 이벤트 이름은 기존 앱의 `onXxx` 이름을 따른다. 서버의 `ping` 주기(10초)와 화면의 기다림(25초)은 함께 바꾼다.
 - **화면 확인**: 화면을 만들면 빌드만 보지 말고 백엔드와 개발 서버를 띄워 브라우저로 실제 동작과 콘솔 오류를 확인한다. 이 PC에는 `win/node_modules`의 playwright-core와 Edge가 있다.
 - **화면 라이브러리** (쓰는 화면을 만들 때 설치): dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 
@@ -29,7 +30,6 @@
 정해지면 이 문서에 옮겨 적는다.
 
 - 로그인 적용 여부 (#7)
-- 실시간 전달 방식: SSE 또는 WebSocket (#6)
 - 작업 지시 기능을 서버에서 실행할지 (#34)
 
 ## 폴더 구조
