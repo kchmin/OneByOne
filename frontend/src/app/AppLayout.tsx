@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { Search, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/sidebar'
 import { MENU } from './menu'
 import { SearchPalette } from './SearchPalette'
+import { SettingsDialog } from './SettingsDialog'
 import { useServerStatus, type ServerStatus } from './useServerStatus'
 
 const STATUS_TEXT: Record<ServerStatus, string> = {
@@ -39,6 +40,7 @@ const isCurrent = (path: string, pathname: string) =>
 export function AppLayout() {
   const { pathname } = useLocation()
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const status = useServerStatus()
   const current = MENU.find((item) => isCurrent(item.path, pathname))
 
@@ -100,6 +102,14 @@ export function AppLayout() {
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="설정" onClick={() => setIsSettingsOpen(true)}>
+                <Settings />
+                <span>설정</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
           <div
             role="status"
             className="flex h-8 items-center gap-2 px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
@@ -122,6 +132,7 @@ export function AppLayout() {
         </div>
       </SidebarInset>
       <SearchPalette open={isSearchOpen} onOpenChange={setIsSearchOpen} />
+      <SettingsDialog open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </SidebarProvider>
   )
 }

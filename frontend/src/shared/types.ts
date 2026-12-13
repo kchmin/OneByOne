@@ -231,34 +231,38 @@ export interface MemoPatch {
   front?: boolean
 }
 
-export interface DbConfig {
+/** 화면에 보여 주는 DB 접속 정보. 서버를 시작할 때 정해지며 화면에서 바꿀 수 없다. 비밀번호는 오지 않는다. */
+export interface DbInfo {
   host: string
   port: number
   user: string
-  password: string
   database: string
 }
 
 /** mic: 마이크, system: PC에서 재생되는 소리(화상회의, 동영상 등), both: 둘을 섞어서 */
 export type AudioSource = 'mic' | 'system' | 'both'
 
+/**
+ * 서버에 저장하는 설정.
+ * 기존 앱의 설정에서 마이크와 녹음할 소리는 브라우저마다 달라 브라우저에 저장하고(#24),
+ * 바탕화면 할 일은 웹에서의 방침이 정해지면 다룬다(#36).
+ */
 export interface AppConfig {
-  db: DbConfig
+  db: DbInfo
   ollama: { url: string; model: string }
   /** 회의록·보고서·메일을 쓰는 모델 */
   ai: {
     /** ollama: 이 PC의 로컬 모델, claude: Anthropic의 Claude (인터넷과 API 키 필요) */
     provider: 'ollama' | 'claude'
     claudeModel: string
-    /** 화면으로는 저장된 키를 내보내지 않는다. 새 키를 넣을 때만 값이 들어간다. */
+    /** 저장된 키는 화면으로 오지 않는다. 새 키를 넣을 때만 값을 넣어 보낸다. */
     claudeKey: string
     /** 저장된 키가 있는지 */
     hasClaudeKey?: boolean
   }
   stt: { language: string }
+  /** 녹음 파일을 두는 서버의 폴더 */
   recordingsDir: string
-  micDeviceId: string
-  audioSource: AudioSource
   /** 회의(녹음, 가져오기)가 끝난 뒤 자동으로 할 일 */
   after: {
     /** 회의록의 할 일을 할 일 목록에 등록 */
@@ -267,12 +271,6 @@ export interface AppConfig {
     mail: boolean
     /** 발언자 구분 */
     speakers: boolean
-  }
-  /** 바탕화면 할 일: 바탕화면에 늘 깔려 있는 할 일 창 */
-  desk: {
-    enabled: boolean
-    /** Windows에 로그인하면 창 없이 자동으로 실행 */
-    autoStart: boolean
   }
 }
 
