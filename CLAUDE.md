@@ -35,6 +35,8 @@
 - **달력** (#12, #13): 월간 배치 규칙은 `frontend/src/work/calendar.ts`, 주간·일간은 `work/week.ts`와 `work/WeekView.tsx`. 모양은 `index.css`의 `.cal-*`, `.week-*`. 일정 API의 주소는 `/api/calendar-events`다(`/api/events`는 실시간 이벤트 연결).
 - **화면 높이**: 화면 틀이 창 높이에 고정돼 있다. 화면을 꽉 채우는 화면(달력, 칸반)은 맨 바깥에 `h-full`을 주고, 긴 화면은 그냥 두면 안쪽에서 스크롤된다.
 - **첨부 파일** (#14): 올린 파일은 `데이터 폴더/attachments/{종류}-{id}/`에 서버가 만든 이름으로 둔다. 기존 앱이 PC 경로로 저장한 첨부는 그 경로의 파일을 읽어 보내고, 지울 때 파일은 건드리지 않는다. 화면은 `components/Attachments.tsx`를 쓴다.
+- **할 일 알림** (#15): 서버가 15초마다 확인해 `alerts` 이벤트로 보낸다(`alert` 패키지). 화면은 `app/AlertPanel.tsx`. 테스트에서는 주기 확인을 끈다(`onebyone.remind.enabled=false`).
+- **날짜와 시각의 저장**: `hibernate.type.java_time_use_direct_jdbc=true`를 지우지 않는다(지우면 시각 열이 9시간 어긋난다). 기존 앱과 값을 나눠 쓰는 열을 다루는 테스트는 API 왕복만 보지 말고 DB의 값을 SQL로 직접 확인한다.
 
 ## 아직 정하지 않은 사항
 

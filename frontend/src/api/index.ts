@@ -1,4 +1,14 @@
-import type { AppConfig, Attachment, AttachmentOwner, CalendarEvent, EventPatch, SystemStatus, Task, TaskPatch } from '@/shared/types'
+import type {
+  AppConfig,
+  Attachment,
+  AttachmentOwner,
+  CalendarEvent,
+  EventPatch,
+  SystemStatus,
+  Task,
+  TaskAlert,
+  TaskPatch
+} from '@/shared/types'
 import { http } from './http'
 
 export { ApiError, errorMessage } from './http'
@@ -40,6 +50,14 @@ export const api = {
     return http.post<Attachment[]>(`/attachments?kind=${kind}&id=${id}`, form)
   },
   deleteAttachment: (id: number) => http.delete(`/attachments/${id}`),
+  /** 지금 떠 있는 할 일 알림 */
+  listAlerts: () => http.get<TaskAlert[]>('/alerts'),
+  /** 알림을 확인하고 닫는다. id를 주지 않으면 모두 닫는다. */
+  dismissAlert: (id?: number) => http.post<void>(id === undefined ? '/alerts/dismiss' : `/alerts/${id}/dismiss`),
+  /** 몇 분 뒤에 다시 알린다. */
+  snoozeAlert: (id: number, minutes: number) => http.post<void>(`/alerts/${id}/snooze`, { minutes }),
+  completeAlert: (id: number) => http.post<void>(`/alerts/${id}/complete`),
+
   /** 첨부 파일의 주소. open이면 브라우저에서 열 수 있는 형식은 바로 보여 주고, 아니면 내려받는다. */
   attachmentUrl: (id: number, open = false) => `/api/attachments/${id}/file${open ? '?open=true' : ''}`
 }

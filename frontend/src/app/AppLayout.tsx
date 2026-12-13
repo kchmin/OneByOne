@@ -16,6 +16,7 @@ import {
   SidebarProvider,
   SidebarTrigger
 } from '@/components/ui/sidebar'
+import { AlertPanel } from './AlertPanel'
 import { MENU } from './menu'
 import { SearchPalette } from './SearchPalette'
 import { SettingsDialog } from './SettingsDialog'
@@ -134,6 +135,7 @@ export function AppLayout() {
       </SidebarInset>
       <SearchPalette open={isSearchOpen} onOpenChange={setIsSearchOpen} />
       <SettingsDialog open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <AlertPanel />
     </SidebarProvider>
   )
 }
