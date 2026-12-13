@@ -12,6 +12,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.hamcrest.Matchers;
+import io.github.kchmin.onebyone.realtime.EventHub;
+import io.github.kchmin.onebyone.stt.SttEngine;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,7 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SettingsController.class)
-@Import({ SettingsStore.class, StatusService.class })
+@Import({ SettingsStore.class, StatusService.class, SttEngine.class, EventHub.class })
 class SettingsControllerTest {
 
 	@TempDir

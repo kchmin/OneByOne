@@ -43,6 +43,7 @@
 - **홈** (#16): 규칙은 `frontend/src/work/home.ts`. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
 - **회의** (#21): 읽기는 `meeting/MeetingReader`(기존 앱의 SQL, `JdbcTemplate`), 쓰기는 `MeetingService`. 화면은 `pages/MeetingsPage.tsx`(목록)와 `meeting/MeetingDetail.tsx`(상세), 주소는 `/meetings/번호`. 회의 목록은 `useMeetings()`로 읽는다(달력, 홈도 같다). 녹음 파일의 경로는 화면으로 보내지 않고 `/api/meetings/{id}/audio`로 듣는다. 바뀌면 `meetingChanged`에 회의 번호를 담아 알린다. react-markdown은 설치돼 있다.
 - **글쓰기 모델** (#22): 글을 쓰는 기능은 모두 `ai/AiService.generate(GenerateRequest)`를 쓴다(쓰는 중인 글은 `onText`, 멈추기는 `Cancel`, 실패는 `AiException`의 메시지를 그대로 보여 준다). Claude는 공식 Java SDK로 부르고, 테스트는 `onebyone.claude.url`로 가짜 서버를 쓴다. 실제 모델을 부르는 테스트는 만들지 않는다.
+- **음성 인식** (#23): `stt/SttEngine`이 whisper-server를 직접 띄운다(기존 앱과 같은 방식). 엔진 폴더는 `ONEBYONE_ENGINE_DIR`(기본은 `데이터 폴더/engine`)이고, 이 PC에서 실제 엔진으로 확인할 때는 기존 앱의 `win/engine`을 가리키게 한다(읽기만 한다). 서버를 강제로 끄면 엔진(whisper-server)이 남으므로, 확인이 끝나면 내가 띄운 엔진이 남았는지 보고 그것만 끈다. 상태가 바뀌면 `sttState` 이벤트를 보낸다.
 
 ## 아직 정하지 않은 사항
 

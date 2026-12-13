@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import io.github.kchmin.onebyone.stt.SttEngine;
+
 /** DB, 음성 인식, 글쓰기 모델의 상태를 모은다. 기존 앱의 systemStatus()와 같은 규칙이다. */
 @Service
 public class StatusService {
@@ -16,8 +18,10 @@ public class StatusService {
 	private final JdbcTemplate jdbc;
 	private final SettingsStore settings;
 	private final OllamaClient ollama;
+	private final SttEngine stt;
 
-	public StatusService(JdbcTemplate jdbc, SettingsStore settings, OllamaClient ollama) {
+	public StatusService(JdbcTemplate jdbc, SettingsStore settings, OllamaClient ollama, SttEngine stt) {
+		this.stt = stt;
 		this.jdbc = jdbc;
 		this.settings = settings;
 		this.ollama = ollama;
@@ -25,7 +29,7 @@ public class StatusService {
 
 	public SystemStatus status() {
 		// 음성 인식 엔진은 #23에서 붙인다. 그때까지는 "멈춤"이다.
-		return new SystemStatus(db(), new SystemStatus.Stt("stopped", null), llm());
+		return new SystemStatus(db(), new SystemStatus.Stt(stt.status().state(), stt.status().error()), llm());
 	}
 
 	private SystemStatus.Db db() {

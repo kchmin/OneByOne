@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.github.kchmin.onebyone.ai.AiException;
+import io.github.kchmin.onebyone.stt.SttException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,12 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiError> ai(AiException ex) {
 		log.warn("글쓰기 모델 호출 실패: {}", ex.getMessage());
 		return respond(HttpStatus.BAD_REQUEST, new ApiError("ai_failed", ex.getMessage(), Map.of()));
+	}
+
+	/** 음성 인식을 하지 못했다. 이유를 사용자에게 그대로 보여 준다. */
+	@ExceptionHandler(SttException.class)
+	public ResponseEntity<ApiError> stt(SttException ex) {
+		return respond(HttpStatus.BAD_REQUEST, ApiError.of("stt_failed", ex.getMessage()));
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
