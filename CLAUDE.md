@@ -1,0 +1,55 @@
+# OneByOne
+
+기존 Electron 앱 WorkLog(업무관리: 할 일, 일정, 메모, 스크럼, 회의 녹음과 회의록, AI 도구)를 React + Spring Boot 웹 앱으로 다시 만드는 프로젝트.
+
+- GitHub: `kchmin/OneByOne` (공개 저장소)
+- 기존 앱 소스: `C:\00_WORK\99_ONEBYONE\win` (읽기만 한다. 고치지 않는다.)
+
+## 일하는 순서
+
+1. 작업은 GitHub 이슈 단위로 한다. 마일스톤 1번부터 차례로 진행한다.
+2. 이슈에 없는 기능은 먼저 이슈로 등록한 뒤 구현한다.
+3. `유형:결정필요` 이슈는 사용자의 결정 없이 구현하지 않는다.
+4. 이슈 하나를 끝내면 `main`에 커밋하고 바로 푸시한다. 제목 끝에 `(#번호)`, 본문에 `Closes #번호`를 적는다. 혼자 진행하는 동안에는 브랜치와 PR을 만들지 않는다.
+5. 이슈를 끝낼 때 `docs/wiki/작업-기록.md`에 한 일과 정한 것을 적는다. 문서의 원본은 `docs/wiki/`이고 GitHub Wiki에 반영한다.
+6. 커밋은 저장소에 설정된 GitHub noreply 주소로 한다. 푸시는 `secret.txt`의 토큰을 명령에만 넘겨서 하고, 원격 주소나 git 설정에 토큰을 저장하지 않는다.
+
+## 결정된 사항
+
+- **DB**: 새로 만들지 않고 기존 앱의 PostgreSQL DB를 그대로 쓴다. 규칙은 `.claude/rules/database.md`.
+- **디자인**: Linear `DESIGN.md` + shadcn/ui + Tailwind CSS (이슈 #40). 기존 앱의 `styles.css`는 옮기지 않고, 화면 구성과 동작만 참고한다.
+- **화면 라이브러리**: dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
+
+## 아직 정하지 않은 사항
+
+정해지면 이 문서에 옮겨 적는다.
+
+- Java·Spring Boot 버전과 빌드 도구 (#2). 이 PC에는 아직 Java가 설치되어 있지 않다.
+- 로그인 적용 여부 (#7)
+- 실시간 전달 방식: SSE 또는 WebSocket (#6)
+- 작업 지시 기능을 서버에서 실행할지 (#34)
+
+## 폴더 구조 (예정, #1에서 확정)
+
+```
+frontend/   React + TypeScript + Vite
+backend/    Spring Boot
+```
+
+## 기존 앱에서 옮길 때
+
+- 기능의 범위는 기존 소스의 동작을 기준으로 한다. 임의로 기능을 더하거나 빼지 않는다.
+- 화면은 `window.api.*`(Electron IPC)를 호출한다. 전체 목록은 `win/src/shared/types.ts`의 `Api` 인터페이스에 있다. 같은 모양의 HTTP 클라이언트를 만들어 화면 코드를 옮긴다.
+- 서버에서 화면으로 밀어 주던 이벤트(`onSegment`, `onMinutes` 등)는 #6에서 정한 방식으로 바꾼다.
+- PC에 의존하는 기능(파일 경로, 트레이, 전역 단축키, 바탕화면 창, 시스템 소리 녹음)은 그대로 옮길 수 없다. 해당 이슈의 방침을 따른다.
+
+## 비밀 값
+
+- `secret.txt`에는 GitHub 토큰이 들어 있다. 저장소에 올리지 않는다(`.gitignore`에 등록됨). 이슈·PR·커밋·로그에 값을 적지 않는다.
+- DB 접속 정보와 API 키는 환경 변수로 받는다. 코드와 설정 파일에 값을 적지 않는다.
+
+## 세부 규칙
+
+- `.claude/rules/backend.md`: Spring Boot 코드
+- `.claude/rules/frontend.md`: React 코드
+- `.claude/rules/database.md`: 기존 DB 사용 규칙

@@ -1,0 +1,27 @@
+# 비밀 값: 저장소에 올리지 않는다
+secret.txt
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# 프론트엔드
+node_modules/
+dist/
+
+# 백엔드
+build/
+target/
+.gradle/
+*.class
+
+# 편집기, OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
