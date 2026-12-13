@@ -1,9 +1,183 @@
-/* 디자인 시스템은 #40에서 적용한다. */
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+/*
+ * 색, 글꼴, 모서리의 기준은 저장소 루트의 DESIGN.md다.
+ * 여기서는 그 값을 shadcn/ui의 변수 이름에 맞춰 옮긴다. 값을 바꿀 때는 DESIGN.md의 "OneByOne 적용"도 함께 고친다.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: 'Pretendard Variable', Pretendard, -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+    --color-primary-hover: var(--primary-hover);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-surface-2: var(--surface-2);
+    --color-surface-3: var(--surface-3);
+    --color-border-strong: var(--border-strong);
+    --color-subtle-foreground: var(--subtle-foreground);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 24px;
+    --radius-3xl: 24px;
+    --radius-4xl: 24px;
 }
 
-main {
-  padding: 24px;
+/* 밝은 화면: DESIGN.md의 inverse 색에서 만든 것 */
+:root {
+    --background: #ffffff;
+    --foreground: #18191a;
+    --card: #ffffff;
+    --card-foreground: #18191a;
+    --popover: #ffffff;
+    --popover-foreground: #18191a;
+    --primary: #5e6ad2;
+    --primary-hover: #4f5bc4;
+    --primary-foreground: #ffffff;
+    --secondary: #f5f6f6;
+    --secondary-foreground: #18191a;
+    --muted: #f5f6f6;
+    --muted-foreground: #62666d;
+    --subtle-foreground: #8a8f98;
+    --accent: #eeeff1;
+    --accent-foreground: #18191a;
+    --surface-2: #f5f6f6;
+    --surface-3: #eeeff1;
+    --destructive: #d93f3f;
+    --success: #1f8a38;
+    --warning: #b7791f;
+    --border: #e4e5e8;
+    --border-strong: #cfd1d6;
+    --input: #cfd1d6;
+    --ring: #5e69d1;
+    --chart-1: #5e6ad2;
+    --chart-2: #27a644;
+    --chart-3: #8a8f98;
+    --chart-4: #d9a514;
+    --chart-5: #d93f3f;
+    --radius: 12px;
+    --sidebar: #f6f7f7;
+    --sidebar-foreground: #18191a;
+    --sidebar-primary: #5e6ad2;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eeeff1;
+    --sidebar-accent-foreground: #18191a;
+    --sidebar-border: #e4e5e8;
+    --sidebar-ring: #5e69d1;
+}
+
+/* 어두운 화면(기본): DESIGN.md의 색 그대로 */
+.dark {
+    --background: #010102;
+    --foreground: #f7f8f8;
+    --card: #0f1011;
+    --card-foreground: #f7f8f8;
+    --popover: #18191a;
+    --popover-foreground: #f7f8f8;
+    --primary: #5e6ad2;
+    --primary-hover: #828fff;
+    --primary-foreground: #ffffff;
+    --secondary: #141516;
+    --secondary-foreground: #f7f8f8;
+    --muted: #141516;
+    --muted-foreground: #8a8f98;
+    --subtle-foreground: #62666d;
+    --accent: #18191a;
+    --accent-foreground: #f7f8f8;
+    --surface-2: #141516;
+    --surface-3: #18191a;
+    --destructive: #eb5757;
+    --success: #27a644;
+    --warning: #d9a514;
+    --border: #23252a;
+    --border-strong: #34343a;
+    --input: #34343a;
+    --ring: #5e69d1;
+    --chart-1: #5e6ad2;
+    --chart-2: #27a644;
+    --chart-3: #8a8f98;
+    --chart-4: #d9a514;
+    --chart-5: #eb5757;
+    --sidebar: #010102;
+    --sidebar-foreground: #d0d6e0;
+    --sidebar-primary: #5e6ad2;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #141516;
+    --sidebar-accent-foreground: #f7f8f8;
+    --sidebar-border: #23252a;
+    --sidebar-ring: #5e69d1;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* 앱 화면의 기본 글자는 DESIGN.md의 body-sm(14px)이다. */
+  body {
+    @apply bg-background text-foreground text-sm antialiased;
+    line-height: 1.5;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.6px;
+  }
+  h2 {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.4px;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.1px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }

@@ -17,10 +17,10 @@
 ## 결정된 사항
 
 - **DB**: 새로 만들지 않고 기존 앱의 PostgreSQL DB를 그대로 쓴다. 규칙은 `.claude/rules/database.md`.
-- **디자인**: Linear `DESIGN.md` + shadcn/ui + Tailwind CSS (이슈 #40). 기존 앱의 `styles.css`는 옮기지 않고, 화면 구성과 동작만 참고한다.
+- **디자인**: 기준은 루트의 `DESIGN.md`이고, 아래쪽 "OneByOne 적용" 절이 이 프로젝트의 규칙이다 (#40). shadcn/ui + Tailwind CSS 4, 글꼴은 Pretendard. 테마 값은 `frontend/src/index.css`. 화면을 만들거나 고치면 `/design`과 해당 화면을 어두운·밝은 테마로 띄워 확인한다. 기존 앱의 `styles.css`는 옮기지 않는다.
 - **백엔드**: Spring Boot 4.2, Java 21, Gradle (#2). 패키지는 `io.github.kchmin.onebyone` 아래에 기능별로 나눈다. 오류 응답은 `ApiError`(`code`, `message`, `fields`) 한 가지 형식이다.
 - **프론트엔드**: React 19, TypeScript, Vite, React Router (#3). 서버 호출은 `src/api`의 `api` 객체로만 한다. `@/`는 `src/`를 가리킨다.
-- **화면 라이브러리**: dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
+- **화면 라이브러리** (쓰는 화면을 만들 때 설치): dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 
 ## 아직 정하지 않은 사항
 
