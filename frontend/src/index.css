@@ -993,3 +993,32 @@ button:not(.text-destructive) > .rec-dot {
     animation: none;
   }
 }
+
+/* 발언자 이름표. 발언자마다 색이 다르다 (여덟 가지를 돌려 쓴다). */
+.speaker {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: var(--speaker-bg);
+  color: var(--speaker-fg);
+}
+.speaker-0 { --speaker-bg: #e9ecf1; --speaker-fg: #45506a; }
+.speaker-1 { --speaker-bg: #dfeafd; --speaker-fg: #1d4fb8; }
+.speaker-2 { --speaker-bg: #fde3e3; --speaker-fg: #b3262b; }
+.speaker-3 { --speaker-bg: #e2f4ea; --speaker-fg: #1f7a50; }
+.speaker-4 { --speaker-bg: #fff1d6; --speaker-fg: #8a5200; }
+.speaker-5 { --speaker-bg: #ece3fb; --speaker-fg: #5b33b0; }
+.speaker-6 { --speaker-bg: #d9f3f5; --speaker-fg: #0f6b75; }
+.speaker-7 { --speaker-bg: #fbe1f1; --speaker-fg: #a3246f; }
+.dark .speaker-0 { --speaker-bg: #2a2f3a; --speaker-fg: #b4bdd0; }
+.dark .speaker-1 { --speaker-bg: #1c2f57; --speaker-fg: #9dbcff; }
+.dark .speaker-2 { --speaker-bg: #4a1f22; --speaker-fg: #ffa3a6; }
+.dark .speaker-3 { --speaker-bg: #17382a; --speaker-fg: #7fd6a8; }
+.dark .speaker-4 { --speaker-bg: #43330f; --speaker-fg: #f0c674; }
+.dark .speaker-5 { --speaker-bg: #33235a; --speaker-fg: #c4a8ff; }
+.dark .speaker-6 { --speaker-bg: #103a40; --speaker-fg: #7fd3dd; }
+.dark .speaker-7 { --speaker-bg: #4a1c38; --speaker-fg: #f5a3d0; }

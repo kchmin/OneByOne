@@ -6,6 +6,7 @@ import type {
   EventPatch,
   ImportState,
   Meeting,
+  MeetingJobState,
   MeetingPatch,
   MeetingSummary,
   Memo,
@@ -115,6 +116,14 @@ export const api = {
   /** 회의록의 "할 일" 항목을 할 일로 등록한다. 새로 등록된 개수를 돌려준다. */
   importMeetingTasks: (meetingId: number) =>
     http.post<{ added: number }>(`/meetings/${meetingId}/tasks/import`).then((result) => result.added),
+  /** 녹음에서 발언자를 구분한다. count를 주면 그 인원수로 나눈다. 진행 상태는 meetingJob 이벤트로 온다. */
+  diarize: (meetingId: number, count?: number) =>
+    http.post<void>(`/meetings/${meetingId}/diarize${count ? `?count=${count}` : ''}`),
+  /** 발언자 번호에 이름을 붙인다. 빈 이름이면 이름을 지운다. */
+  renameSpeaker: (meetingId: number, speaker: number, name: string) =>
+    http.put<Meeting>(`/meetings/${meetingId}/speakers/${speaker}`, { name }),
+  /** 이 회의에서 돌고 있거나 돌았던 작업(발언자 구분 등)의 상태 */
+  getMeetingJobs: (meetingId: number) => http.get<MeetingJobState[]>(`/meetings/${meetingId}/jobs`),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

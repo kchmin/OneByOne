@@ -13,10 +13,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatTime, toLocalInput } from '@/lib/dates'
 import { Textarea } from '@/components/ui/textarea'
-import type { ImportState, Meeting, MeetingPatch, MinutesState, Segment } from '@/shared/types'
-import { formatClock, speakerLabel } from './format'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { ImportState, Meeting, MeetingJobState, MeetingPatch, MinutesState, Segment } from '@/shared/types'
+import { formatClock, speakerClass, speakerLabel } from './format'
 import { getRecState, startRecording, stopRecording, subscribeRec, togglePause } from './recorder'
 import { getRecordingPrefs } from './recordingPrefs'
+import { SpeakerBar } from './SpeakerBar'
 import { useSttStatus } from './useSttStatus'
 
 type Props = {
@@ -39,6 +41,10 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   /** 회의록을 직접 고치는 중이면 고치고 있는 글 */
   const [draft, setDraft] = useState<string | null>(null)
   const [isConfirmingRegenerate, setIsConfirmingRegenerate] = useState(false)
+  /** 이 회의에서 도는 작업(발언자 구분 등)의 상태 */
+  const [jobs, setJobs] = useState<Partial<Record<MeetingJobState['job'], MeetingJobState>>>({})
+  /** 발언자 구분에 줄 인원수. 0이면 자동 */
+  const [speakerCount, setSpeakerCount] = useState(0)
   const stt = useSttStatus()
   /** 녹음을 시작할 때 고른 소리 (녹음 줄의 안내에 쓴다) */
   const [audioSource, setAudioSource] = useState(() => getRecordingPrefs().audioSource)
@@ -76,6 +82,13 @@ export function MeetingDetail({ id, onDeleted }: Props) {
       (state) => !ignore && setMinutesState((current) => current ?? state),
       () => undefined
     )
+    api.getMeetingJobs(id).then(
+      (list) => !ignore && setJobs((current) => ({ ...Object.fromEntries(list.map((job) => [job.job, job])), ...current })),
+      () => undefined
+    )
+    const offJob = subscribe<MeetingJobState>('meetingJob', (state) => {
+      if (state.meetingId === id) setJobs((current) => ({ ...current, [state.job]: state }))
+    })
     const offMinutes = subscribe<MinutesState>('minutes', (state) => {
       if (state.meetingId === id) setMinutesState(state)
     })
@@ -97,6 +110,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
       offSegment()
       offImport()
       offMinutes()
+      offJob()
       ignore = true
     }
   }, [id, reload])
@@ -144,6 +158,10 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   const canPlay = meeting.hasAudio && meeting.status === 'done' && !isTranscribingFile
   const isRecordingElsewhere = rec.phase !== 'idle' && rec.meetingId !== id
   const canRecord = !meeting.hasAudio && meeting.segments.length === 0
+  const isDiarizing = jobs.diarize?.running ?? false
+  const speakers = [...new Set(meeting.segments.map((segment) => segment.speaker).filter((n): n is number => n !== null))].sort(
+    (x, y) => x - y
+  )
   const isGenerating = minutesState?.running ?? false
   // 쓰는 중에는 쓰고 있는 글을, 아니면 저장된 회의록을 보여 준다.
   const minutesText = isGenerating ? (minutesState?.text ?? '') : meeting.minutes
@@ -345,12 +363,68 @@ export function MeetingDetail({ id, onDeleted }: Props) {
 
       <div className="grid min-h-72 flex-1 gap-4 lg:grid-cols-2">
         <section aria-label="발언 기록" className="flex min-h-0 flex-col rounded-lg border bg-card">
-          <div className="flex items-baseline gap-2 border-b px-4 py-2.5">
+          <div className="flex min-h-11 flex-wrap items-center gap-2 border-b px-4 py-1.5">
             <h3>발언 기록</h3>
             <span className="text-xs text-muted-foreground">
               {meeting.segments.length > 0 ? `${meeting.segments.length}건` : ''}
             </span>
+            {isDiarizing && (
+              <span role="status" className="rounded-sm bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                발언자 구분 중…
+              </span>
+            )}
+            <div className="flex-1" />
+            {meeting.hasAudio && meeting.segments.length > 0 && (
+              <>
+                <Select
+                  value={String(speakerCount)}
+                  disabled={isDiarizing || isRecordingHere || isTranscribingFile}
+                  onValueChange={(value) => setSpeakerCount(Number(value))}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="발언자 수"
+                    title="발언자 수를 알면 골라 주세요. 더 정확해집니다."
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">인원 자동</SelectItem>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((count) => (
+                      <SelectItem key={count} value={String(count)}>{count}명</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isDiarizing || isRecordingHere || isTranscribingFile}
+                  title="녹음의 목소리를 비교해 누가 말했는지 나눕니다. 붙여 둔 이름은 지워지고 번호가 새로 매겨집니다."
+                  onClick={() =>
+                    void api
+                      .diarize(id, speakerCount || undefined)
+                      .catch((cause: unknown) => toast.error(errorMessage(cause)))
+                  }
+                >
+                  {speakers.length > 0 ? '발언자 다시 구분' : '발언자 구분'}
+                </Button>
+              </>
+            )}
           </div>
+          {jobs.diarize?.error && !isDiarizing && (
+            <p role="alert" className="border-b px-4 py-2 text-destructive">
+              {jobs.diarize.error}
+            </p>
+          )}
+          {speakers.length > 0 && (
+            <SpeakerBar
+              meeting={meeting}
+              speakers={speakers}
+              onRename={(speaker, name) =>
+                void api.renameSpeaker(id, speaker, name).then(setMeeting, (cause: unknown) => toast.error(errorMessage(cause)))
+              }
+            />
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
             {meeting.segments.length === 0 && (
               <p className="px-2 py-6 text-center text-muted-foreground">아직 기록된 발언이 없습니다.</p>
@@ -368,9 +442,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
                 </button>
                 <span className="min-w-0 break-words">
                   {segment.speaker !== null && (
-                    <span className="mr-1.5 rounded-sm bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
-                      {speakerLabel(meeting, segment.speaker)}
-                    </span>
+                    <span className={`${speakerClass(segment.speaker)} mr-1.5`}>{speakerLabel(meeting, segment.speaker)}</span>
                   )}
                   {segment.text}
                 </span>

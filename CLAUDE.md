@@ -48,6 +48,7 @@
 - **녹음 파일 가져오기** (#25): 서버는 `meeting/ImportService`(ffmpeg는 `엔진 폴더/ffmpeg/ffmpeg.exe`), 상태는 `import` 이벤트. 말 구간 자르기는 화면(`meeting/segmenter.ts`)과 서버(`stt/Segmenter`)에 같은 규칙으로 있으므로 한쪽을 바꾸면 다른 쪽도 바꾼다. ffmpeg가 필요한 테스트는 `ONEBYONE_ENGINE_DIR`을 줘야 돈다.
 - **회의록** (#26): `meeting/MinutesService`(녹음 중에는 `startLive`, 끝나면 `finish`가 다 쓸 때까지 기다린다). 글 다듬기는 `MinutesText`. 쓰는 중인 글은 `minutes` 이벤트. 회의록을 쓰는 다른 서비스의 테스트에서는 `MinutesService`를 `@MockitoBean`으로 바꾼다(그대로 두면 이 PC의 Ollama를 부를 수 있다).
 - **회의 뒤에 하는 일** (#27): `meeting/FollowupService.afterMeeting`이 회의록이 완성된 뒤(녹음 종료, 가져오기 끝)에 설정대로 할 일 등록 등을 한다. 화면에 한 줄로 알릴 것은 `notice` 이벤트(`{message}`)로 보내면 화면 틀이 띄운다.
+- **발언자 구분** (#28): `meeting/DiarizeService`가 엔진 폴더의 sherpa-onnx를 돌린다(음성 인식과 같은 방식). 테스트에서는 `setRunner`로 엔진 실행을 바꿔 끼운다. 회의에 딸린 오래 걸리는 작업의 상태는 `meetingJob` 이벤트(`MeetingJobState`)로 알린다.
 
 ## 아직 정하지 않은 사항
 

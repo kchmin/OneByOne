@@ -30,3 +30,6 @@ export function parseNames(raw: string, current: string[]): string[] {
 
 /** 새 회의의 제목: "12월 13일 회의" */
 export const defaultTitle = (now: Date): string => `${now.getMonth() + 1}월 ${now.getDate()}일 회의`
+
+/** 발언자 번호마다 색이 다른 이름표의 클래스. 여덟 가지 색을 돌려 쓴다. (index.css의 .speaker-*) */
+export const speakerClass = (speaker: number): string => `speaker speaker-${speaker % 8}`
