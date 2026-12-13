@@ -13,6 +13,9 @@ import type {
   Memo,
   MemoPatch,
   MinutesState,
+  RagAddResult,
+  RagDoc,
+  RagDocPatch,
   ScrumLog,
   ScrumLogPatch,
   SearchResult,
@@ -143,6 +146,18 @@ export const api = {
       .then((report) => report.text),
   /** 초안을 보고서 문체로 다듬는다. 다 쓸 때까지 기다린다. 쓰는 중인 글은 reportProgress 이벤트로 온다. */
   polishReport: (draft: string) => http.post<{ text: string }>('/report/polish', { draft }).then((report) => report.text),
+  /** 문서 Q&A에 등록한 문서 (최근 것부터) */
+  ragDocs: () => http.get<RagDoc[]>('/rag/docs'),
+  /** 파일을 올려 같은 분류로 등록한다. 읽지 못한 파일은 이유와 함께 돌려준다. */
+  ragAddFiles: (files: File[], category: string) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('files', file))
+    form.append('category', category)
+    return http.post<RagAddResult>('/rag/docs/files', form)
+  },
+  ragAddText: (title: string, text: string, category: string) => http.post<RagDoc>('/rag/docs/text', { title, text, category }),
+  ragUpdateDoc: (id: number, patch: RagDocPatch) => http.patch<RagDoc>(`/rag/docs/${id}`, patch),
+  ragDeleteDoc: (id: number) => http.delete(`/rag/docs/${id}`),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),
   /** 녹음 파일의 주소 (<audio>에 넣는다) */

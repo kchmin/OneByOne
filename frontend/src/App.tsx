@@ -14,6 +14,7 @@ import { MeetingsPage } from '@/pages/MeetingsPage'
 import { MemoPage } from '@/pages/MemoPage'
 import { ScrumPage } from '@/pages/ScrumPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { RagPage } from '@/pages/RagPage'
 import { ReportPage } from '@/pages/ReportPage'
 import { TodoPage } from '@/pages/TodoPage'
 import { WorkProvider } from '@/work/WorkProvider'
@@ -28,7 +29,8 @@ const PAGES: Record<string, ReactNode> = {
   '/meetings': <MeetingsPage />,
   '/calendar': <CalendarPage />,
   '/mail': <MailPage />,
-  '/report': <ReportPage />
+  '/report': <ReportPage />,
+  '/rag': <RagPage />
 }
 
 const router = createBrowserRouter([

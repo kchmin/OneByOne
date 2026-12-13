@@ -317,8 +317,8 @@ export interface RagDoc {
   title: string
   /** 분류. 빈 문자열이면 미분류 */
   category: string
-  /** 등록한 파일의 원래 경로. 직접 적은 글이면 빈 문자열 */
-  sourcePath: string
+  /** 올린 파일의 이름. 직접 적은 글이면 빈 문자열 (PC 안의 경로는 서버가 보내지 않는다) */
+  sourceName: string
   chars: number
   /** 검색 단위(대목) 수 */
   chunks: number
