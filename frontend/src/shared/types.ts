@@ -109,13 +109,12 @@ export interface ChecklistItem {
 
 export type AttachmentOwner = 'task' | 'meeting'
 
-/** 할 일이나 회의에 붙인 파일 */
+/** 할 일이나 회의에 붙인 파일. 서버의 파일 경로(기존 앱의 path)는 화면으로 오지 않는다. */
 export interface Attachment {
   id: number
   ownerKind: AttachmentOwner
   ownerId: number
   name: string
-  path: string
   size: number
   createdAt: string
 }

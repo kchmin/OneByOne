@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { api, ApiError } from '@/api'
+import { api, errorMessage } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -34,8 +34,6 @@ const LANGUAGES = [
 
 /** Select는 빈 값을 고를 수 없어서 "자동 선택"을 이 값으로 나타낸다. */
 const AUTO_MODEL = '__auto__'
-
-const errorMessage = (error: unknown) => (error instanceof ApiError ? error.message : '알 수 없는 오류가 났습니다.')
 
 type Props = {
   open: boolean

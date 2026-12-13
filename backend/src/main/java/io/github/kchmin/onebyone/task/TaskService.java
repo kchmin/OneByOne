@@ -12,6 +12,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.kchmin.onebyone.attachment.AttachmentService;
 import io.github.kchmin.onebyone.common.BadRequestException;
 import io.github.kchmin.onebyone.common.NotFoundException;
 import io.github.kchmin.onebyone.common.Patch;
@@ -33,13 +34,15 @@ public class TaskService {
 	private final MeetingRepository meetings;
 	private final MemoRepository memos;
 	private final SprintRepository sprints;
+	private final AttachmentService attachments;
 
 	public TaskService(TaskRepository tasks, MeetingRepository meetings, MemoRepository memos,
-			SprintRepository sprints) {
+			SprintRepository sprints, AttachmentService attachments) {
 		this.tasks = tasks;
 		this.meetings = meetings;
 		this.memos = memos;
 		this.sprints = sprints;
+		this.attachments = attachments;
 	}
 
 	@Transactional(readOnly = true)
@@ -179,10 +182,11 @@ public class TaskService {
 		return toResponse(task);
 	}
 
-	/** 없는 할 일을 지워도 오류가 아니다. */
+	/** 없는 할 일을 지워도 오류가 아니다. 붙어 있던 파일도 함께 지운다. */
 	@Transactional
 	public void delete(Integer id) {
 		tasks.findById(id).ifPresent(tasks::delete);
+		attachments.removeOwner("task", id);
 	}
 
 	private Task find(Integer id) {

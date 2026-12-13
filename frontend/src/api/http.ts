@@ -23,13 +23,19 @@ export class ApiError extends Error {
 const isErrorBody = (value: unknown): value is ApiErrorBody =>
   typeof value === 'object' && value !== null && typeof (value as ApiErrorBody).code === 'string'
 
+/** 화면에 보여 줄 오류 문구 */
+export const errorMessage = (error: unknown) =>
+  error instanceof ApiError ? error.message : '알 수 없는 오류가 났습니다.'
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // 파일을 올릴 때는 FormData를 그대로 보낸다. Content-Type은 브라우저가 정한다.
+  const isForm = body instanceof FormData
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body)
+      headers: body === undefined || isForm ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body)
     })
   } catch {
     throw new ApiError(0, { code: 'network', message: '서버에 연결할 수 없습니다.', fields: {} })

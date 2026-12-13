@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PriorityPicker } from '@/components/Priority'
+import { Attachments } from '@/components/Attachments'
 import { RichText } from '@/components/RichText'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -319,6 +320,11 @@ export function TaskDialog({ task, defaults, sprints = [], onSave, onDelete, onC
           <Group label="메모">
             <RichText label="메모" value={notes} onChange={setNotes} placeholder="자세한 내용을 적어 두세요" />
           </Group>
+          {task && (
+            <Group label="첨부 파일">
+              <Attachments kind="task" ownerId={task.id} />
+            </Group>
+          )}
           {task?.meetingId && (
             <p className="text-muted-foreground sm:col-span-2">
               회의록에서 만든 할 일입니다:{' '}

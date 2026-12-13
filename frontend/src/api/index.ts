@@ -1,7 +1,7 @@
-import type { AppConfig, CalendarEvent, EventPatch, SystemStatus, Task, TaskPatch } from '@/shared/types'
+import type { AppConfig, Attachment, AttachmentOwner, CalendarEvent, EventPatch, SystemStatus, Task, TaskPatch } from '@/shared/types'
 import { http } from './http'
 
-export { ApiError } from './http'
+export { ApiError, errorMessage } from './http'
 
 export interface Health {
   status: string
@@ -30,5 +30,16 @@ export const api = {
   listEvents: () => http.get<CalendarEvent[]>('/calendar-events'),
   createEvent: (patch: EventPatch) => http.post<CalendarEvent>('/calendar-events', patch),
   updateEvent: (id: number, patch: EventPatch) => http.patch<CalendarEvent>(`/calendar-events/${id}`, patch),
-  deleteEvent: (id: number) => http.delete(`/calendar-events/${id}`)
+  deleteEvent: (id: number) => http.delete(`/calendar-events/${id}`),
+
+  listAttachments: (kind: AttachmentOwner, id: number) => http.get<Attachment[]>(`/attachments?kind=${kind}&id=${id}`),
+  /** 파일을 올려 붙인다. 붙인 뒤의 전체 목록을 돌려준다. */
+  addAttachments: (kind: AttachmentOwner, id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('files', file))
+    return http.post<Attachment[]>(`/attachments?kind=${kind}&id=${id}`, form)
+  },
+  deleteAttachment: (id: number) => http.delete(`/attachments/${id}`),
+  /** 첨부 파일의 주소. open이면 브라우저에서 열 수 있는 형식은 바로 보여 주고, 아니면 내려받는다. */
+  attachmentUrl: (id: number, open = false) => `/api/attachments/${id}/file${open ? '?open=true' : ''}`
 }

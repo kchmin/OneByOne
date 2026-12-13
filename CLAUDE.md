@@ -34,6 +34,7 @@
 - **화면 라이브러리**: dnd-kit(칸반), Tiptap(서식 있는 글), lucide는 쓰고 있다. react-markdown, Recharts는 쓰는 화면을 만들 때 설치한다. 달력은 기존 앱의 달력을 그대로 옮겼고 FullCalendar는 쓰지 않는다 (#12).
 - **달력** (#12, #13): 월간 배치 규칙은 `frontend/src/work/calendar.ts`, 주간·일간은 `work/week.ts`와 `work/WeekView.tsx`. 모양은 `index.css`의 `.cal-*`, `.week-*`. 일정 API의 주소는 `/api/calendar-events`다(`/api/events`는 실시간 이벤트 연결).
 - **화면 높이**: 화면 틀이 창 높이에 고정돼 있다. 화면을 꽉 채우는 화면(달력, 칸반)은 맨 바깥에 `h-full`을 주고, 긴 화면은 그냥 두면 안쪽에서 스크롤된다.
+- **첨부 파일** (#14): 올린 파일은 `데이터 폴더/attachments/{종류}-{id}/`에 서버가 만든 이름으로 둔다. 기존 앱이 PC 경로로 저장한 첨부는 그 경로의 파일을 읽어 보내고, 지울 때 파일은 건드리지 않는다. 화면은 `components/Attachments.tsx`를 쓴다.
 
 ## 아직 정하지 않은 사항
 

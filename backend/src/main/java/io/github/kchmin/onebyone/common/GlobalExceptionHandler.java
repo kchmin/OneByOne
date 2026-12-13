@@ -12,6 +12,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** 예외를 한 가지 형식({@link ApiError})의 오류 응답으로 바꾼다. */
 @RestControllerAdvice
@@ -40,6 +41,11 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException ex) {
 		return respond(HttpStatus.BAD_REQUEST, ApiError.of("bad_request", "요청 내용을 읽을 수 없습니다."));
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiError> tooLarge(MaxUploadSizeExceededException ex) {
+		return respond(HttpStatus.CONTENT_TOO_LARGE, ApiError.of("too_large", "파일이 너무 큽니다."));
 	}
 
 	/**

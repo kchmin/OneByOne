@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { api, ApiError } from '@/api'
+import { api, errorMessage } from '@/api'
 import { subscribe } from '@/api/events'
 import type { CalendarEvent, EventPatch, Sprint, Task, TaskPatch } from '@/shared/types'
 import { WorkContext, type Work } from './WorkContext'
-
-const errorMessage = (error: unknown) => (error instanceof ApiError ? error.message : '알 수 없는 오류가 났습니다.')
 
 /** 다른 화면(다른 탭)에서 바뀐 것을 다시 읽기까지 기다리는 시간. 잇달아 오는 알림을 한 번으로 묶는다. */
 const RELOAD_DELAY_MS = 300
