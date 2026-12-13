@@ -3,6 +3,7 @@ package io.github.kchmin.onebyone.meeting;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,20 +22,25 @@ import io.github.kchmin.onebyone.common.Patch;
 import io.github.kchmin.onebyone.realtime.EventHub;
 import tools.jackson.databind.JsonNode;
 
-/** 회의에 딸린 작업: 발언자 구분과 이름 붙이기. 기존 앱의 diarize, renameSpeaker, getMeetingJobs를 대신한다. */
+/**
+ * 회의에 딸린 작업: 발언자 구분과 이름 붙이기, 결과 메일 초안.
+ * 기존 앱의 diarize, renameSpeaker, writeFollowupMail, saveFollowupMail, getMeetingJobs를 대신한다.
+ */
 @RestController
 public class MeetingJobController {
 
 	private final DiarizeService diarizer;
+	private final MailService mail;
 	private final MeetingReader reader;
 	private final RecordingService recording;
 	private final ImportService importer;
 	private final JdbcTemplate jdbc;
 	private final EventHub hub;
 
-	public MeetingJobController(DiarizeService diarizer, MeetingReader reader, RecordingService recording,
+	public MeetingJobController(DiarizeService diarizer, MailService mail, MeetingReader reader, RecordingService recording,
 			ImportService importer, JdbcTemplate jdbc, EventHub hub) {
 		this.diarizer = diarizer;
+		this.mail = mail;
 		this.reader = reader;
 		this.recording = recording;
 		this.importer = importer;
@@ -45,7 +51,7 @@ public class MeetingJobController {
 	/** 이 회의에서 돌고 있거나 돌았던 작업의 상태. 서버가 켜진 뒤로 한 적이 없으면 비어 있다. */
 	@GetMapping("/api/meetings/{id}/jobs")
 	public List<MeetingJobState> jobs(@PathVariable Integer id) {
-		return diarizer.state(id).stream().toList();
+		return Stream.concat(diarizer.state(id).stream(), mail.state(id).stream()).toList();
 	}
 
 	/**
@@ -87,6 +93,29 @@ public class MeetingJobController {
 					on conflict (meeting_id, speaker) do update set name = excluded.name
 					""", id, speaker, name);
 		}
+		hub.publish(MeetingController.CHANGED, Map.of("id", id));
+		return find(id);
+	}
+
+	/**
+	 * 지금 회의록으로 회의 결과 메일 초안을 쓴다. 기다리지 않고 돌아오고, 쓰는 중인 글은 meetingJob 이벤트로 알린다.
+	 * 회의록이 없으면 그 이유가 상태에 남는다.
+	 */
+	@PostMapping("/api/meetings/{id}/mail")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public void writeMail(@PathVariable Integer id) {
+		find(id);
+		mail.start(id);
+	}
+
+	/** 고친 메일 초안을 저장한다. */
+	@PutMapping("/api/meetings/{id}/mail")
+	public MeetingResponse saveMail(@PathVariable Integer id, @RequestBody(required = false) JsonNode body) {
+		find(id);
+		if (mail.isRunning(id)) {
+			throw new BadRequestException("메일 초안을 쓰는 중에는 저장할 수 없습니다.");
+		}
+		mail.save(id, Optional.ofNullable(new Patch(body).text("text")).orElse(""));
 		hub.publish(MeetingController.CHANGED, Map.of("id", id));
 		return find(id);
 	}

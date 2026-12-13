@@ -12,12 +12,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatTime, toLocalInput } from '@/lib/dates'
+import { cn } from '@/lib/utils'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ImportState, Meeting, MeetingJobState, MeetingPatch, MinutesState, Segment } from '@/shared/types'
 import { formatClock, speakerClass, speakerLabel } from './format'
 import { getRecState, startRecording, stopRecording, subscribeRec, togglePause } from './recorder'
 import { getRecordingPrefs } from './recordingPrefs'
+import { MailPane } from './MailPane'
 import { SpeakerBar } from './SpeakerBar'
 import { useSttStatus } from './useSttStatus'
 
@@ -43,6 +45,8 @@ export function MeetingDetail({ id, onDeleted }: Props) {
   const [isConfirmingRegenerate, setIsConfirmingRegenerate] = useState(false)
   /** 이 회의에서 도는 작업(발언자 구분 등)의 상태 */
   const [jobs, setJobs] = useState<Partial<Record<MeetingJobState['job'], MeetingJobState>>>({})
+  /** 오른쪽 칸에 보이는 것: 회의록 또는 결과 메일 */
+  const [paneTab, setPaneTab] = useState<'minutes' | 'mail'>('minutes')
   /** 발언자 구분에 줄 인원수. 0이면 자동 */
   const [speakerCount, setSpeakerCount] = useState(0)
   const stt = useSttStatus()
@@ -163,6 +167,24 @@ export function MeetingDetail({ id, onDeleted }: Props) {
     (x, y) => x - y
   )
   const isGenerating = minutesState?.running ?? false
+  const paneTabs = (
+    <div role="tablist" aria-label="오른쪽 칸" className="flex gap-1 rounded-md bg-secondary p-1">
+      {(['minutes', 'mail'] as const).map((tab) => (
+        <button
+          key={tab}
+          role="tab"
+          aria-selected={paneTab === tab}
+          className={cn(
+            'h-7 rounded-sm px-3 text-[13px] text-muted-foreground',
+            paneTab === tab && 'bg-background text-foreground shadow-sm'
+          )}
+          onClick={() => setPaneTab(tab)}
+        >
+          {tab === 'minutes' ? '회의록' : `결과 메일${meeting.followupMail.trim() && paneTab !== 'mail' ? ' ●' : ''}`}
+        </button>
+      ))}
+    </div>
+  )
   // 쓰는 중에는 쓰고 있는 글을, 아니면 저장된 회의록을 보여 준다.
   const minutesText = isGenerating ? (minutesState?.text ?? '') : meeting.minutes
 
@@ -452,9 +474,12 @@ export function MeetingDetail({ id, onDeleted }: Props) {
           </div>
         </section>
 
+        {paneTab === 'mail' ? (
+          <MailPane meeting={meeting} job={jobs.mail} isGenerating={isGenerating} tabs={paneTabs} onSaved={setMeeting} />
+        ) : (
         <section aria-label="회의록" className="flex min-h-0 flex-col rounded-lg border bg-card">
-          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-1.5">
-            <h3>회의록</h3>
+          <div className="flex min-h-11 flex-wrap items-center gap-2 border-b px-4 py-1.5">
+            {paneTabs}
             {isGenerating && (
               <span role="status" className="rounded-sm bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
                 정리 중…
@@ -566,6 +591,7 @@ export function MeetingDetail({ id, onDeleted }: Props) {
             </div>
           )}
         </section>
+        )}
       </div>
 
       <ConfirmDialog

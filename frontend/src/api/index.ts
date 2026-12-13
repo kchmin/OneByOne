@@ -122,7 +122,11 @@ export const api = {
   /** 발언자 번호에 이름을 붙인다. 빈 이름이면 이름을 지운다. */
   renameSpeaker: (meetingId: number, speaker: number, name: string) =>
     http.put<Meeting>(`/meetings/${meetingId}/speakers/${speaker}`, { name }),
-  /** 이 회의에서 돌고 있거나 돌았던 작업(발언자 구분 등)의 상태 */
+  /** 지금 회의록으로 회의 결과 메일 초안을 쓴다. 쓰는 중인 글은 meetingJob 이벤트로 온다. */
+  writeFollowupMail: (meetingId: number) => http.post<void>(`/meetings/${meetingId}/mail`),
+  /** 고친 메일 초안을 저장한다. */
+  saveFollowupMail: (meetingId: number, text: string) => http.put<Meeting>(`/meetings/${meetingId}/mail`, { text }),
+  /** 이 회의에서 돌고 있거나 돌았던 작업(발언자 구분, 메일 초안)의 상태 */
   getMeetingJobs: (meetingId: number) => http.get<MeetingJobState[]>(`/meetings/${meetingId}/jobs`),
   /** 참석자로 쓴 적이 있는 이름 */
   listPeople: () => http.get<string[]>('/people'),

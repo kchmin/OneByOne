@@ -27,10 +27,12 @@ public class FollowupService {
 	private final MeetingTaskService meetingTasks;
 	private final EventHub hub;
 	private final DiarizeService diarizer;
+	private final MailService mail;
 
 	public FollowupService(SettingsStore settings, MeetingReader reader, MeetingTaskService meetingTasks,
-			EventHub hub, DiarizeService diarizer) {
+			EventHub hub, DiarizeService diarizer, MailService mail) {
 		this.diarizer = diarizer;
+		this.mail = mail;
 		this.settings = settings;
 		this.reader = reader;
 		this.meetingTasks = meetingTasks;
@@ -38,7 +40,7 @@ public class FollowupService {
 	}
 
 	/**
-	 * 회의록이 완성된 뒤 이어서 하는 일: 할 일 등록 → 발언자 구분.
+	 * 회의록이 완성된 뒤 이어서 하는 일: 할 일 등록 → 결과 메일 초안 → 발언자 구분.
 	 * 설정("회의가 끝나면 자동으로")에서 끈 것은 건너뛴다. 하나가 실패해도 나머지는 계속한다.
 	 */
 	public void afterMeeting(Integer meetingId) {
@@ -58,6 +60,13 @@ public class FollowupService {
 				}
 			} catch (RuntimeException ex) {
 				log.error("할 일 자동 등록 실패 (회의 {}): {}", meetingId, ex.getMessage());
+			}
+		}
+
+		if (after.mail() && !meeting.minutes().isBlank()) {
+			mail.write(meetingId);
+			if (mail.state(meetingId).map(MeetingJobState::error).isEmpty()) {
+				done.add("결과 메일 초안 작성");
 			}
 		}
 
