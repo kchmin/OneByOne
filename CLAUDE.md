@@ -18,13 +18,13 @@
 
 - **DB**: 새로 만들지 않고 기존 앱의 PostgreSQL DB를 그대로 쓴다. 규칙은 `.claude/rules/database.md`.
 - **디자인**: Linear `DESIGN.md` + shadcn/ui + Tailwind CSS (이슈 #40). 기존 앱의 `styles.css`는 옮기지 않고, 화면 구성과 동작만 참고한다.
+- **백엔드**: Spring Boot 4.2, Java 21, Gradle (#2). 패키지는 `io.github.kchmin.onebyone` 아래에 기능별로 나눈다. 오류 응답은 `ApiError`(`code`, `message`, `fields`) 한 가지 형식이다.
 - **화면 라이브러리**: dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 
 ## 아직 정하지 않은 사항
 
 정해지면 이 문서에 옮겨 적는다.
 
-- Java·Spring Boot 버전과 빌드 도구 (#2). 이 PC에는 아직 Java가 설치되어 있지 않다.
 - 로그인 적용 여부 (#7)
 - 실시간 전달 방식: SSE 또는 WebSocket (#6)
 - 작업 지시 기능을 서버에서 실행할지 (#34)
@@ -53,3 +53,9 @@ backend/    Spring Boot
 - `.claude/rules/backend.md`: Spring Boot 코드
 - `.claude/rules/frontend.md`: React 코드
 - `.claude/rules/database.md`: 기존 DB 사용 규칙
+
+## 빌드와 실행
+
+- 이 PC의 JDK는 `C:\\Users\\MIN\\.jdks\\jdk-21.0.13+9`에 있고 PATH에는 없다. Gradle을 돌릴 때 `JAVA_HOME`을 이 경로로 준다.
+- 백엔드 테스트: `cd backend && ./gradlew test`
+- 프론트엔드 빌드: `cd frontend && npm run build`
