@@ -22,6 +22,7 @@ import { priorityEdge } from '@/lib/priority'
 import { cn } from '@/lib/utils'
 import type { Task, TaskStatus } from '@/shared/types'
 import { Burndown } from '@/work/Burndown'
+import { DailyScrum } from '@/work/DailyScrum'
 import { COLUMNS } from '@/work/kanban'
 import { backlogOf, pickSprint, pointsSum, remainingLabel, sprintProgress, sprintTasksOf } from '@/work/scrum'
 import { SprintDialog } from '@/work/SprintDialog'
@@ -34,6 +35,11 @@ type Zone = 'backlog' | TaskStatus
 const ZONES: Zone[] = ['backlog', ...COLUMNS]
 const isZone = (value: unknown): value is Zone => ZONES.includes(value as Zone)
 
+const TABS = [
+  ['board', '스프린트 보드'],
+  ['daily', '데일리 스크럼']
+] as const
+
 const COLUMN_HEAD: Record<Zone, string> = {
   backlog: 'text-warning',
   todo: 'text-muted-foreground',
@@ -41,9 +47,10 @@ const COLUMN_HEAD: Record<Zone, string> = {
   done: 'text-success'
 }
 
-/** 스크럼: 스프린트 보드. 백로그의 할 일을 스프린트에 끌어다 놓고, 상태를 옮긴다. */
+/** 스크럼: 스프린트 보드(백로그의 할 일을 스프린트에 끌어다 놓고 상태를 옮긴다)와 데일리 스크럼 기록 */
 export function ScrumPage() {
   const work = useWork()
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('board')
   const [sprintId, setSprintId] = useState<number | null>(null)
   const [sprintDialog, setSprintDialog] = useState<'new' | 'edit' | null>(null)
   const [confirming, setConfirming] = useState<'finish' | 'delete' | null>(null)
@@ -124,6 +131,23 @@ export function ScrumPage() {
           </span>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="보기" className="flex gap-1 rounded-md bg-secondary p-1">
+            {TABS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={cn(
+                  'h-7 rounded-sm px-3 text-[13px] text-muted-foreground',
+                  tab === key && 'bg-background text-foreground shadow-sm'
+                )}
+                onClick={() => setTab(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {sprint && (
             <Button variant="secondary" onClick={() => setSprintDialog('edit')}>
               수정
@@ -144,7 +168,9 @@ export function ScrumPage() {
         </div>
       </header>
 
-      {!work.isLoaded ? null : !sprint ? (
+      {!work.isLoaded ? null : tab === 'daily' ? (
+        <DailyScrum sprint={sprint} />
+      ) : !sprint ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <h2>스프린트를 만들어 보세요</h2>
           <p className="text-muted-foreground">기간과 목표를 정하고, 백로그의 할 일을 스프린트에 끌어다 놓으면 됩니다.</p>

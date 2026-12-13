@@ -4,6 +4,8 @@ import type {
   AttachmentOwner,
   CalendarEvent,
   EventPatch,
+  ScrumLog,
+  ScrumLogPatch,
   Sprint,
   SprintPatch,
   Memo,
@@ -60,6 +62,12 @@ export const api = {
   deleteSprint: (id: number) => http.delete(`/sprints/${id}`),
   /** 스프린트를 종료한다. 끝내지 못해 백로그로 돌아간 할 일의 수를 돌려준다. */
   completeSprint: (id: number) => http.post<{ moved: number }>(`/sprints/${id}/complete`).then((result) => result.moved),
+
+  /** 데일리 스크럼 기록 (최근 날짜부터) */
+  listScrumLogs: () => http.get<ScrumLog[]>('/scrum-logs'),
+  /** 그 날짜의 기록을 저장한다. 이미 있으면 덮어쓴다. */
+  saveScrumLog: (patch: ScrumLogPatch) => http.put<ScrumLog>('/scrum-logs', patch),
+  deleteScrumLog: (id: number) => http.delete(`/scrum-logs/${id}`),
 
   listMemos: () => http.get<Memo[]>('/memos'),
   /** columns: 메모판 한 줄에 들어가는 메모지 수 (빈자리를 찾는 데 쓴다) */

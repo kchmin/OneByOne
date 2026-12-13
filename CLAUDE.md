@@ -38,8 +38,8 @@
 - **할 일 알림** (#15): 서버가 15초마다 확인해 `alerts` 이벤트로 보낸다(`alert` 패키지). 화면은 `app/AlertPanel.tsx`. 테스트에서는 주기 확인을 끈다(`onebyone.remind.enabled=false`).
 - **날짜와 시각의 저장**: `hibernate.type.java_time_use_direct_jdbc=true`를 지우지 않는다(지우면 시각 열이 9시간 어긋난다). 기존 앱과 값을 나눠 쓰는 열을 다루는 테스트는 API 왕복만 보지 말고 DB의 값을 SQL로 직접 확인한다.
 - **메모판** (#17): 자리 계산은 서버의 `memo/MemoLayout`, 화면은 `pages/MemoPage.tsx`와 `memo/Note.tsx`. 메모지와 할 일이 연결되면 한쪽을 고칠 때 다른 쪽도 바뀌므로 `memosChanged`와 `tasksChanged`를 함께 알린다. 메모지는 어두운 화면에서도 종이 색과 어두운 글자를 쓴다.
-- **스크럼** (#18): 계산은 `frontend/src/work/scrum.ts`, 스프린트도 `useWork()`로 읽고 바꾼다. 할 일을 스프린트에 넣고 빼는 것은 할 일 수정(`sprintId`)이다. 번다운 차트는 기존 앱의 SVG를 옮긴 것이라 Recharts를 쓰지 않는다(`work/Burndown.tsx`).
-- **홈** (#16): 규칙은 `frontend/src/work/home.ts`. "최근 회의" 칸은 #21에서, 스크럼 칸의 데일리 스크럼은 #19에서 넣는다. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
+- **스크럼** (#18): 계산은 `frontend/src/work/scrum.ts`, 스프린트도 `useWork()`로 읽고 바꾼다. 할 일을 스프린트에 넣고 빼는 것은 할 일 수정(`sprintId`)이다. 번다운 차트는 기존 앱의 SVG를 옮긴 것이라 Recharts를 쓰지 않는다(`work/Burndown.tsx`). 데일리 스크럼(#19)의 계산은 `work/daily.ts`, 기록은 `useScrumLogs()`로 읽는다.
+- **홈** (#16): 규칙은 `frontend/src/work/home.ts`. "최근 회의" 칸은 #21에서 넣는다. 화면 틀의 검색 창은 `useLayout().openSearch`로 연다.
 
 ## 아직 정하지 않은 사항
 

@@ -6,14 +6,16 @@ import { PriorityDot, PriorityPicker } from '@/components/Priority'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { addDays, dayDiff, rangeLabel, today } from '@/lib/dates'
+import { addDays, dayDiff, rangeLabel, shortDate, today } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import type { MeetingSummary, Task } from '@/shared/types'
+import { DAILY_FIELDS, latestLog } from '@/work/daily'
 import { EventDialog } from '@/work/EventDialog'
 import { agendaOf, dayName, homeTasks, weekOf, WEEK_ROWS, type HomeKind } from '@/work/home'
 import { sprintProgress, sprintTasksOf } from '@/work/scrum'
 import { ProgressBar } from '@/work/SprintSummary'
 import { TaskDialog } from '@/work/TaskDialog'
+import { useScrumLogs } from '@/work/useScrumLogs'
 import { useWork } from '@/work/WorkContext'
 
 const WEEKDAYS = '일월화수목금토'
@@ -44,6 +46,9 @@ export function HomePage() {
   const sprint = work.sprints.find((s) => s.status === 'active') ?? null
   const progress = sprintProgress(sprint ? sprintTasksOf(work.tasks, sprint.id) : [])
   const sprintDaysLeft = sprint ? dayDiff(now, sprint.endDate) : 0
+  const [scrumLogs] = useScrumLogs()
+  // 데일리 스크럼은 오늘 기록, 없으면 가장 최근 기록을 보여 준다.
+  const daily = latestLog(scrumLogs, now)
   const agenda = useMemo(() => agendaOf(work.events, NO_MEETINGS, work.tasks, focus), [work.events, work.tasks, focus])
   const week = useMemo(() => weekOf(work.events, NO_MEETINGS, work.tasks, now, shift), [work.events, work.tasks, now, shift])
   const openTask = work.tasks.find((task) => task.id === openTaskId) ?? null
@@ -304,6 +309,22 @@ export function HomePage() {
               {sprint.goal.trim() && <p className="break-words whitespace-pre-wrap">{sprint.goal}</p>}
             </div>
           )}
+          <div data-daily className="mt-1 flex flex-col gap-2 border-t px-2 pt-3">
+            <h4 className="flex items-baseline gap-2 font-semibold">
+              데일리 스크럼
+              <span className="text-xs font-normal text-muted-foreground">
+                {daily ? (daily.date === now ? '오늘' : `${shortDate(daily.date)} (오늘 기록 없음)`) : ''}
+              </span>
+            </h4>
+            {!daily && <p className="text-muted-foreground">저장한 데일리 스크럼이 없습니다.</p>}
+            {daily &&
+              DAILY_FIELDS.filter(([key]) => daily[key].trim()).map(([key, label]) => (
+                <div key={key} className="flex flex-col gap-0.5">
+                  <span className="text-xs text-muted-foreground">{label}</span>
+                  <p className="break-words whitespace-pre-wrap">{daily[key].trim()}</p>
+                </div>
+              ))}
+          </div>
         </section>
       </div>
 
