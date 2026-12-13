@@ -213,7 +213,8 @@ public class TaskService {
 		if (value == null) {
 			return null;
 		}
-		if (value < 0 || value > Short.MAX_VALUE) {
+		// 중요도는 음수도 쓴다(-1: 낮음). 포인트는 0 이상이다.
+		if (value < ("priority".equals(field) ? Short.MIN_VALUE : 0) || value > Short.MAX_VALUE) {
 			throw Patch.invalid(field);
 		}
 		return value.shortValue();

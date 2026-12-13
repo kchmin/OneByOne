@@ -27,6 +27,9 @@
 - **설정** (#8): 서버의 `데이터 폴더/config.json`에 저장한다(`ONEBYONE_DATA_DIR`, 기본은 사용자 홈의 `.onebyone`). DB 접속 정보는 환경 변수가 없으면 기존 앱의 설정 파일에서 읽는다. DB 비밀번호와 API 키는 화면으로 보내지 않는다. 서버를 띄워 확인할 때는 `ONEBYONE_DATA_DIR`을 임시 폴더로 줘서 실제 설정을 바꾸지 않는다.
 - **테스트용 DB** (#9, 사용자 승인): 같은 서버의 `worklog_test`. `node scripts/make-test-db.mjs`로 만든다(기존 DB의 구조만 복사). 쓰기 테스트는 `TestDatabase`를 쓰는 `@SpringBootTest`로 만들고 `@Transactional`로 되돌린다. 쓰기가 있는 화면을 브라우저로 확인할 때는 서버에 `ONEBYONE_DB_URL=jdbc:postgresql://localhost:5432/worklog_test`를 준다. 기존 DB(`worklog`)에는 쓰지 않는다.
 - **일부 수정 요청**: `PATCH`는 본문을 `JsonNode`로 받아 `common/Patch`로 읽는다(보내지 않은 항목은 그대로, null은 비움). 바뀐 뒤에는 Controller에서 `EventHub.publish`로 알린다(트랜잭션이 끝난 뒤).
+- **할 일 데이터** (#10): 화면은 `useWork()`(`frontend/src/work/WorkContext.ts`)로 할 일을 읽고 바꾼다. 화면마다 따로 불러오지 않는다. 날짜 함수는 `src/lib/dates.ts`, 중요도 색은 `src/lib/priority.ts`.
+- **서식 있는 글** (#10): `components/RichText.tsx`(Tiptap). 저장하는 HTML은 기존 앱이 허용하는 태그만 쓴다(`src/lib/richtext.ts`). 형광펜은 `<mark>`가 아니라 배경색으로 넣는다.
+- **화면의 바깥 요소**: 화면 틀이 이미 `<main>`이므로 각 화면의 맨 바깥은 `<div>`로 한다.
 - **화면 확인**: 화면을 만들면 빌드만 보지 말고 백엔드와 개발 서버를 띄워 브라우저로 실제 동작과 콘솔 오류를 확인한다. 이 PC에는 `win/node_modules`의 playwright-core와 Edge가 있다.
 - **화면 라이브러리** (쓰는 화면을 만들 때 설치): dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 

@@ -25,7 +25,7 @@ export interface MenuItem {
 /** 왼쪽 메뉴. 순서와 이름은 기존 앱과 같다. */
 export const MENU: MenuItem[] = [
   { path: '/', label: '홈', icon: House, issues: [16] },
-  { path: '/todo', label: '할 일', icon: SquareCheck, issues: [9, 10] },
+  { path: '/todo', label: '할 일', icon: SquareCheck },
   { path: '/kanban', label: '칸반', icon: Columns3, issues: [11] },
   { path: '/scrum', label: '스크럼', icon: Flag, issues: [18, 19] },
   { path: '/calendar', label: '달력', icon: CalendarDays, issues: [12, 13] },

@@ -218,6 +218,8 @@ class TaskApiTest {
 		update(id, "{\"tags\":\"a\"}").andExpect(status().isBadRequest());
 		update(id, "{\"priority\":null}").andExpect(status().isBadRequest());
 		update(id, "{\"points\":-1}").andExpect(status().isBadRequest());
+		// 중요도 -1(낮음, 녹색)은 올바른 값이다.
+		update(id, "{\"priority\":-1}").andExpect(status().isOk()).andExpect(jsonPath("$.priority").value(-1));
 		update(2147483000, "{\"title\":\"x\"}").andExpect(status().isNotFound());
 	}
 }
