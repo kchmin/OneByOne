@@ -1,4 +1,4 @@
-import type { AppConfig, SystemStatus } from '@/shared/types'
+import type { AppConfig, SystemStatus, Task, TaskPatch } from '@/shared/types'
 import { http } from './http'
 
 export { ApiError } from './http'
@@ -18,5 +18,11 @@ export const api = {
   status: () => http.get<SystemStatus>('/status'),
   getConfig: () => http.get<AppConfig>('/config'),
   /** 설정을 저장하고, 바뀐 설정으로 본 시스템 상태를 돌려준다. */
-  setConfig: (config: AppConfig) => http.put<SystemStatus>('/config', config)
+  setConfig: (config: AppConfig) => http.put<SystemStatus>('/config', config),
+
+  listTasks: () => http.get<Task[]>('/tasks'),
+  createTask: (patch: TaskPatch) => http.post<Task>('/tasks', patch),
+  /** 보낸 항목만 바뀐다. null로 보낸 항목은 비워진다. */
+  updateTask: (id: number, patch: TaskPatch) => http.patch<Task>(`/tasks/${id}`, patch),
+  deleteTask: (id: number) => http.delete(`/tasks/${id}`)
 }

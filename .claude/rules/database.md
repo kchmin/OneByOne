@@ -40,5 +40,6 @@ paths:
 ## 테스트
 
 - `ExistingDatabaseTest`는 기존 DB에 붙어 읽기만 한다. 여기에 데이터를 바꾸는 테스트를 넣지 않는다.
-- 추가·수정·삭제를 확인하는 테스트는 테스트용 DB에서 돌린다. 기존 DB를 가리킨 채로 돌리지 않는다.
+- 추가·수정·삭제를 확인하는 테스트는 테스트용 DB(`worklog_test`)에서 돌린다. 기존 DB를 가리킨 채로 돌리지 않는다. 접속은 `TestDatabase.register`로 하고, `@EnabledIf("io.github.kchmin.onebyone.TestDatabase#available")`와 `@Transactional`을 붙인다.
+- 테스트용 DB는 `node scripts/make-test-db.mjs`로 만든다. 기존 DB에서 구조만 복사한다.
 - 엔티티를 고치거나 더하면 `ONEBYONE_DB_PASSWORD`를 주고 `./gradlew test --rerun`으로 기존 DB와 맞는지 확인한다.

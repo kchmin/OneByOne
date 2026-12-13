@@ -25,6 +25,8 @@
 - **화면 틀** (#5): 메뉴와 주소는 `frontend/src/app/menu.ts`. 화면을 만들면 `src/App.tsx`에서 그 메뉴의 `PlaceholderPage`를 실제 화면으로 바꾸고 `menu.ts`의 이슈 번호를 지운다. shadcn/ui의 `CommandDialog`는 안쪽을 `Command`로 감싸야 한다.
 - **실시간 이벤트** (#6): SSE. 서버는 `EventHub.publish(이름, 내용)`, 화면은 `subscribe(이름, 함수)`(`frontend/src/api/events.ts`). 이벤트 이름은 기존 앱의 `onXxx` 이름을 따른다. 서버의 `ping` 주기(10초)와 화면의 기다림(25초)은 함께 바꾼다.
 - **설정** (#8): 서버의 `데이터 폴더/config.json`에 저장한다(`ONEBYONE_DATA_DIR`, 기본은 사용자 홈의 `.onebyone`). DB 접속 정보는 환경 변수가 없으면 기존 앱의 설정 파일에서 읽는다. DB 비밀번호와 API 키는 화면으로 보내지 않는다. 서버를 띄워 확인할 때는 `ONEBYONE_DATA_DIR`을 임시 폴더로 줘서 실제 설정을 바꾸지 않는다.
+- **테스트용 DB** (#9, 사용자 승인): 같은 서버의 `worklog_test`. `node scripts/make-test-db.mjs`로 만든다(기존 DB의 구조만 복사). 쓰기 테스트는 `TestDatabase`를 쓰는 `@SpringBootTest`로 만들고 `@Transactional`로 되돌린다. 쓰기가 있는 화면을 브라우저로 확인할 때는 서버에 `ONEBYONE_DB_URL=jdbc:postgresql://localhost:5432/worklog_test`를 준다. 기존 DB(`worklog`)에는 쓰지 않는다.
+- **일부 수정 요청**: `PATCH`는 본문을 `JsonNode`로 받아 `common/Patch`로 읽는다(보내지 않은 항목은 그대로, null은 비움). 바뀐 뒤에는 Controller에서 `EventHub.publish`로 알린다(트랜잭션이 끝난 뒤).
 - **화면 확인**: 화면을 만들면 빌드만 보지 말고 백엔드와 개발 서버를 띄워 브라우저로 실제 동작과 콘솔 오류를 확인한다. 이 PC에는 `win/node_modules`의 playwright-core와 Edge가 있다.
 - **화면 라이브러리** (쓰는 화면을 만들 때 설치): dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 
