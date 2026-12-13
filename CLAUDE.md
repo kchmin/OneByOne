@@ -19,6 +19,7 @@
 - **DB**: 새로 만들지 않고 기존 앱의 PostgreSQL DB를 그대로 쓴다. 규칙은 `.claude/rules/database.md`.
 - **디자인**: Linear `DESIGN.md` + shadcn/ui + Tailwind CSS (이슈 #40). 기존 앱의 `styles.css`는 옮기지 않고, 화면 구성과 동작만 참고한다.
 - **백엔드**: Spring Boot 4.2, Java 21, Gradle (#2). 패키지는 `io.github.kchmin.onebyone` 아래에 기능별로 나눈다. 오류 응답은 `ApiError`(`code`, `message`, `fields`) 한 가지 형식이다.
+- **프론트엔드**: React 19, TypeScript, Vite, React Router (#3). 서버 호출은 `src/api`의 `api` 객체로만 한다. `@/`는 `src/`를 가리킨다.
 - **화면 라이브러리**: dnd-kit(칸반, 메모판), FullCalendar(달력), Tiptap(서식 있는 글), react-markdown, lucide, Recharts.
 
 ## 아직 정하지 않은 사항
@@ -29,11 +30,12 @@
 - 실시간 전달 방식: SSE 또는 WebSocket (#6)
 - 작업 지시 기능을 서버에서 실행할지 (#34)
 
-## 폴더 구조 (예정, #1에서 확정)
+## 폴더 구조
 
 ```
 frontend/   React + TypeScript + Vite
 backend/    Spring Boot
+docs/wiki/  문서 원본
 ```
 
 ## 기존 앱에서 옮길 때
@@ -56,6 +58,7 @@ backend/    Spring Boot
 
 ## 빌드와 실행
 
-- 이 PC의 JDK는 `C:\\Users\\MIN\\.jdks\\jdk-21.0.13+9`에 있고 PATH에는 없다. Gradle을 돌릴 때 `JAVA_HOME`을 이 경로로 준다.
+- JDK 21이 PATH에 없으면 `JAVA_HOME`을 JDK 21 경로로 주고 Gradle을 돌린다 (이 PC는 사용자 홈의 `.jdks` 아래에 있다).
 - 백엔드 테스트: `cd backend && ./gradlew test`
-- 프론트엔드 빌드: `cd frontend && npm run build`
+- 프론트엔드: `cd frontend && npm run build`, `npm test`, `npm run lint`
+- 서버를 띄워 확인했으면 끝난 뒤 반드시 종료한다 (8080, 5173).

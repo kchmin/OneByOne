@@ -1,0 +1,63 @@
+/** 서버의 오류 응답 (백엔드의 ApiError와 같은 모양) */
+export interface ApiErrorBody {
+  code: string
+  message: string
+  fields: Record<string, string>
+}
+
+/** API 호출이 실패했을 때 던지는 오류 */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly fields: Record<string, string>
+
+  constructor(status: number, body: ApiErrorBody) {
+    super(body.message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = body.code
+    this.fields = body.fields
+  }
+}
+
+const isErrorBody = (value: unknown): value is ApiErrorBody =>
+  typeof value === 'object' && value !== null && typeof (value as ApiErrorBody).code === 'string'
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    })
+  } catch {
+    throw new ApiError(0, { code: 'network', message: '서버에 연결할 수 없습니다.', fields: {} })
+  }
+
+  const text = await response.text()
+  let data: unknown = null
+  try {
+    data = text ? JSON.parse(text) : null
+  } catch {
+    // JSON이 아닌 응답 (프록시 오류 화면 등)
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      isErrorBody(data)
+        ? { ...data, fields: data.fields ?? {} }
+        : { code: 'unknown', message: `요청을 처리하지 못했습니다. (${response.status})`, fields: {} }
+    )
+  }
+  return data as T
+}
+
+export const http = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+  delete: <T = void>(path: string) => request<T>('DELETE', path)
+}

@@ -1,0 +1,9 @@
+/* 디자인 시스템은 #40에서 적용한다. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  padding: 24px;
+}
