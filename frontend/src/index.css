@@ -88,6 +88,12 @@
     --success: #1f8a38;
     --warning: #b7791f;
     /* 할 일의 중요도 색. 사용자가 고르는 색이라 기존 앱과 같은 값을 쓴다. */
+    /* 메모지 색. 사용자가 고르는 색이라 밝은·어두운 화면에서 같다. */
+    --memo-yellow: #fff3a3;
+    --memo-pink: #ffc9de;
+    --memo-blue: #c3e4ff;
+    --memo-green: #cdf2c6;
+    --memo-purple: #e0d1ff;
     --priority-high: #e5484d;
     --priority-mid: #f2b705;
     --priority-low: #2b9a66;
@@ -629,3 +635,233 @@
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, currentColor 30%, transparent));
 }
 .calendar[hidden] { display: none; }
+
+/*
+ * 메모판 (pages/MemoPage.tsx, memo/Note.tsx)
+ * 메모지는 종이 색을 쓰므로 어두운 화면에서도 종이 색과 어두운 글자를 그대로 둔다.
+ */
+.memo-board {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--foreground) 12%, transparent) 1px, transparent 1.5px) 0 0 / 23px 23px,
+    var(--surface-2);
+}
+.memo-canvas {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+}
+.note {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 6px;
+  color: #2b2b2b;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.1),
+    0 10px 14px -8px rgb(0 0 0 / 0.35);
+  transition: transform 0.12s ease;
+  border-bottom-right-radius: 40px 6px;
+}
+.note.tilt-0 {
+  transform: rotate(-1.1deg);
+}
+.note.tilt-1 {
+  transform: rotate(0.8deg);
+}
+.note.tilt-2 {
+  transform: rotate(-0.4deg);
+}
+.note:focus-within {
+  transform: rotate(0);
+}
+.note.moving {
+  transform: rotate(0) scale(1.04);
+  transition: none;
+  box-shadow:
+    0 2px 3px rgb(0 0 0 / 0.12),
+    0 22px 28px -10px rgb(0 0 0 / 0.45);
+}
+.note.moving .note-grip {
+  cursor: grabbing;
+}
+.note-yellow {
+  background: var(--memo-yellow);
+}
+.note-pink {
+  background: var(--memo-pink);
+}
+.note-blue {
+  background: var(--memo-blue);
+}
+.note-green {
+  background: var(--memo-green);
+}
+.note-purple {
+  background: var(--memo-purple);
+}
+.note-grip {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  flex: none;
+  padding: 0 4px;
+  background: rgb(0 0 0 / 0.06);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.note-pin,
+.note-x {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 4px;
+  color: rgb(0 0 0 / 0.45);
+}
+.note-pin svg,
+.note-x svg {
+  width: 15px;
+  height: 15px;
+}
+.note-pin {
+  opacity: 0.45;
+}
+.note-pin.on {
+  opacity: 1;
+  color: #c0392b;
+}
+.note-pin:hover,
+.note-x:hover {
+  color: #000;
+  opacity: 1;
+}
+.note-task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  background: rgb(0 0 0 / 0.05);
+  color: rgb(0 0 0 / 0.65);
+  cursor: pointer;
+}
+.note.task-done .rich-body {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.note-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.note:hover .note-foot,
+.note:focus-within .note-foot {
+  opacity: 1;
+}
+.note-action {
+  flex: none;
+  white-space: nowrap;
+  background: rgb(0 0 0 / 0.08);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.note-action:disabled {
+  opacity: 0.4;
+}
+.note-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  touch-action: none;
+  /* 모서리의 빗금 손잡이 */
+  background: linear-gradient(
+    135deg,
+    transparent 0 55%,
+    rgb(0 0 0 / 0.28) 55% 62%,
+    transparent 62% 72%,
+    rgb(0 0 0 / 0.28) 72% 79%,
+    transparent 79% 100%
+  );
+  opacity: 0.45;
+}
+.note:hover .note-resize {
+  opacity: 1;
+}
+/* 색을 고르는 동그라미 */
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.25);
+}
+.swatch.on {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
+}
+.note .swatch.on {
+  outline-color: rgb(0 0 0 / 0.55);
+}
+.swatch.large {
+  width: 20px;
+  height: 20px;
+}
+/* 메모지 안의 서식 입력란: 테두리 없이 종이에 바로 쓰고, 도구는 글을 쓸 때만 보인다. */
+.rich-note {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+.rich-note > [role='toolbar'] {
+  display: none;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  gap: 0;
+  padding: 2px 6px;
+  border: 0;
+  background: rgb(0 0 0 / 0.04);
+}
+.note:focus-within .rich-note > [role='toolbar'] {
+  display: flex;
+}
+.rich-note > [role='toolbar'] button {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  font-size: 12px;
+  color: rgb(0 0 0 / 0.6);
+}
+.rich-note > [role='toolbar'] button:hover {
+  background: rgb(0 0 0 / 0.08);
+  color: #000;
+}
+.rich-note > div:last-child {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.rich-note .rich-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: 10px 14px;
+  color: #2b2b2b;
+}
+.rich-note .rich-body p.is-editor-empty:first-child::before {
+  color: rgb(0 0 0 / 0.35);
+}

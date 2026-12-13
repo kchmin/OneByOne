@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.kchmin.onebyone.common.Patch;
+import io.github.kchmin.onebyone.memo.MemoController;
 import io.github.kchmin.onebyone.realtime.EventHub;
 import tools.jackson.databind.JsonNode;
 
@@ -56,6 +57,10 @@ public class TaskController {
 	public TaskResponse update(@PathVariable Integer id, @RequestBody(required = false) JsonNode body) {
 		TaskResponse task = service.update(id, new Patch(body));
 		events.publish(CHANGED, Map.of());
+		// 연결된 메모지의 내용이나 완료 표시도 바뀐다.
+		if (task.memoId() != null) {
+			events.publish(MemoController.CHANGED, Map.of());
+		}
 		return task;
 	}
 
@@ -64,5 +69,7 @@ public class TaskController {
 	public void delete(@PathVariable Integer id) {
 		service.delete(id);
 		events.publish(CHANGED, Map.of());
+		// 연결돼 있던 메모지는 남고 연결만 풀린다.
+		events.publish(MemoController.CHANGED, Map.of());
 	}
 }

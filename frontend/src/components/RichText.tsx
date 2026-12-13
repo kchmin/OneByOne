@@ -40,10 +40,12 @@ type Props = {
   /** 화면 낭독기에 알려 줄 이름 */
   label: string
   className?: string
+  /** 나타나자마자 글을 쓸 수 있게 커서를 둔다. */
+  autoFocus?: boolean
 }
 
 /** 굵게·밑줄·형광펜·목록 등을 쓸 수 있는 글 입력란 */
-export function RichText({ value, onChange, onBlur, placeholder, label, className }: Props) {
+export function RichText({ value, onChange, onBlur, placeholder, label, className, autoFocus = false }: Props) {
   /** 이 입력란이 마지막으로 알린 값. 바깥에서 값이 바뀐 것인지 가려내는 데 쓴다. */
   const last = useRef(value)
   const handlers = useRef({ onChange, onBlur })
@@ -67,6 +69,7 @@ export function RichText({ value, onChange, onBlur, placeholder, label, classNam
       Placeholder.configure({ placeholder: placeholder ?? '' })
     ],
     content: toHtml(value),
+    autofocus: autoFocus ? 'end' : false,
     editorProps: {
       attributes: { class: 'rich-body', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
       // 다른 곳의 서식이 딸려 오지 않도록 글자만 붙여 넣는다.

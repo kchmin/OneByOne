@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { memoColumns } from '@/memo/memoBoard'
 import { api, errorMessage } from '@/api'
 import { subscribe } from '@/api/events'
 import type { CalendarEvent, EventPatch, Sprint, Task, TaskPatch } from '@/shared/types'
@@ -84,6 +85,18 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [run]
   )
 
+  const taskToMemo = useCallback(
+    async (id: number) => {
+      // 메모판이 열려 있지 않을 때는 창 폭에서 옆 메뉴와 여백을 뺀 폭으로 어림한다.
+      const memo = await run(() => api.taskToMemo(id, memoColumns(window.innerWidth - 256 - 48)))
+      if (memo) {
+        setTasks((list) => list.map((t) => (t.id === id ? { ...t, memoId: memo.id } : t)))
+        toast.success('메모판에 메모지로 붙였습니다.')
+      }
+    },
+    [run]
+  )
+
   const addEvent = useCallback(
     async (patch: EventPatch) => {
       const event = await run(() => api.createEvent(patch))
@@ -110,8 +123,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   )
 
   const work = useMemo<Work>(
-    () => ({ tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, addEvent, patchEvent, removeEvent }),
-    [tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, addEvent, patchEvent, removeEvent]
+    () => ({ tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, taskToMemo, addEvent, patchEvent, removeEvent }),
+    [tasks, events, sprints, isLoaded, reload, addTask, patchTask, removeTask, taskToMemo, addEvent, patchEvent, removeEvent]
   )
 
   return <WorkContext.Provider value={work}>{children}</WorkContext.Provider>

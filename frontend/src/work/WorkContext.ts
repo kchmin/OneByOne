@@ -16,6 +16,8 @@ export interface Work {
   addTask: (patch: TaskPatch) => Promise<Task | null>
   patchTask: (id: number, patch: TaskPatch) => Promise<void>
   removeTask: (id: number) => Promise<void>
+  /** 할 일을 메모판에 메모지로 붙인다. 붙인 뒤에는 메모지와 할 일의 내용이 함께 바뀐다. */
+  taskToMemo: (id: number) => Promise<void>
   addEvent: (patch: EventPatch) => Promise<void>
   patchEvent: (id: number, patch: EventPatch) => Promise<void>
   removeEvent: (id: number) => Promise<void>

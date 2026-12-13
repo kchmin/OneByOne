@@ -4,6 +4,8 @@ import type {
   AttachmentOwner,
   CalendarEvent,
   EventPatch,
+  Memo,
+  MemoPatch,
   SystemStatus,
   Task,
   TaskAlert,
@@ -50,6 +52,18 @@ export const api = {
     return http.post<Attachment[]>(`/attachments?kind=${kind}&id=${id}`, form)
   },
   deleteAttachment: (id: number) => http.delete(`/attachments/${id}`),
+  listMemos: () => http.get<Memo[]>('/memos'),
+  /** columns: 메모판 한 줄에 들어가는 메모지 수 (빈자리를 찾는 데 쓴다) */
+  createMemo: (patch: MemoPatch, columns: number) => http.post<Memo>(`/memos?columns=${columns}`, patch),
+  updateMemo: (id: number, patch: MemoPatch) => http.patch<Memo>(`/memos/${id}`, patch),
+  deleteMemo: (id: number) => http.delete(`/memos/${id}`),
+  /** 메모지를 할 일로 등록하고 둘을 연결한다. */
+  memoToTask: (memoId: number) => http.post<Memo>(`/memos/${memoId}/to-task`),
+  /** 할 일을 메모지로 붙이고 둘을 연결한다. */
+  taskToMemo: (taskId: number, columns: number) => http.post<Memo>(`/memos/from-task/${taskId}?columns=${columns}`),
+  /** 메모지를 줄 맞춰 다시 놓는다. boardWidth: 메모판의 폭(픽셀) */
+  tidyMemos: (boardWidth: number) => http.post<Memo[]>(`/memos/tidy?boardWidth=${Math.round(boardWidth)}`),
+
   /** 지금 떠 있는 할 일 알림 */
   listAlerts: () => http.get<TaskAlert[]>('/alerts'),
   /** 알림을 확인하고 닫는다. id를 주지 않으면 모두 닫는다. */

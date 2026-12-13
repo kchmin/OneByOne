@@ -9,6 +9,7 @@ import { CalendarPage } from '@/pages/CalendarPage'
 import { DesignPage } from '@/pages/DesignPage'
 import { HomePage } from '@/pages/HomePage'
 import { KanbanPage } from '@/pages/KanbanPage'
+import { MemoPage } from '@/pages/MemoPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { TodoPage } from '@/pages/TodoPage'
 import { WorkProvider } from '@/work/WorkProvider'
@@ -18,6 +19,7 @@ const PAGES: Record<string, ReactNode> = {
   '/todo': <TodoPage />,
   '/': <HomePage />,
   '/kanban': <KanbanPage />,
+  '/memo': <MemoPage />,
   '/calendar': <CalendarPage />
 }
 

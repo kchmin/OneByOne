@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toLocalInput, today } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import type { Sprint, Task, TaskPatch, TaskStatus } from '@/shared/types'
-import { SPRINT_STATUS_LABEL, STATUS_LABEL } from './WorkContext'
+import { SPRINT_STATUS_LABEL, STATUS_LABEL, useWork } from './WorkContext'
 
 type Props = {
   /** 없으면 새 할 일 */
@@ -43,6 +43,7 @@ const newItemKey = (): number => ++lastItemKey
 
 /** 할 일을 만들거나 고치는 창. 항목과 문구는 기존 앱과 같다. */
 export function TaskDialog({ task, defaults, sprints = [], onSave, onDelete, onClose }: Props) {
+  const work = useWork()
   const [sprintId, setSprintId] = useState<number | null>(task?.sprintId ?? defaults?.sprintId ?? null)
   const [points, setPoints] = useState(String(task?.points ?? defaults?.points ?? ''))
   const [title, setTitle] = useState(task?.title ?? defaults?.title ?? '')
@@ -350,6 +351,18 @@ export function TaskDialog({ task, defaults, sprints = [], onSave, onDelete, onC
               }}
             >
               삭제
+            </Button>
+          )}
+          {task && !task.memoId && (
+            <Button
+              variant="secondary"
+              title="메모판에 메모지로 붙입니다. 붙인 뒤에는 메모지와 할 일의 내용이 함께 바뀝니다."
+              onClick={() => {
+                handleSave()
+                void work.taskToMemo(task.id)
+              }}
+            >
+              메모지로 붙이기
             </Button>
           )}
           {task?.memoId && <span className="text-xs text-muted-foreground">메모지와 연결됨</span>}

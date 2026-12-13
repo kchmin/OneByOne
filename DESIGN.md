@@ -586,6 +586,11 @@ Linear's depth is carried by surface ladder + hairline borders. The brand resist
 | 중요도 낮음 | `#2b9a66` | (`--priority-low`) |
 | 형광펜 | `#ffe95c` | 서식 있는 글의 배경색. 글 안에 저장된다. 칠한 글자는 어두운 화면에서도 `#18191a`로 보인다. |
 | 빨간 글자 | `#e5484d` | 서식 있는 글의 글자색. 글 안에 저장된다. |
+| 메모지 노랑 | `#fff3a3` | 메모지의 종이 색 (`--memo-yellow`). 메모지 위의 글자는 어두운 화면에서도 `#2b2b2b`다. |
+| 메모지 분홍 | `#ffc9de` | (`--memo-pink`) |
+| 메모지 파랑 | `#c3e4ff` | (`--memo-blue`) |
+| 메모지 초록 | `#cdf2c6` | (`--memo-green`) |
+| 메모지 보라 | `#e0d1ff` | (`--memo-purple`) |
 
 ### 글꼴
 

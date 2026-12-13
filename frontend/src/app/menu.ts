@@ -30,7 +30,7 @@ export const MENU: MenuItem[] = [
   { path: '/scrum', label: '스크럼', icon: Flag, issues: [18, 19] },
   { path: '/calendar', label: '달력', icon: CalendarDays },
   { path: '/meetings', label: '회의', icon: Mic, issues: [21] },
-  { path: '/memo', label: '메모', icon: StickyNote, issues: [17] },
+  { path: '/memo', label: '메모', icon: StickyNote },
   { path: '/mail', label: '메일', icon: Mail, issues: [30] },
   { path: '/report', label: '보고서', icon: ChartColumn, issues: [31] },
   { path: '/orders', label: '작업 지시', icon: Bot, issues: [34, 35] },
