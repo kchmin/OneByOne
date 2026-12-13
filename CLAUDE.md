@@ -59,6 +59,7 @@ docs/wiki/  문서 원본
 ## 빌드와 실행
 
 - JDK 21이 PATH에 없으면 `JAVA_HOME`을 JDK 21 경로로 주고 Gradle을 돌린다 (이 PC는 사용자 홈의 `.jdks` 아래에 있다).
-- 백엔드 테스트: `cd backend && ./gradlew test`
+- 백엔드 테스트: `cd backend && ./gradlew test`. 기존 DB 검증까지 하려면 `ONEBYONE_DB_PASSWORD`를 주고 `./gradlew test --rerun` (환경 변수만 바뀌면 Gradle이 테스트를 다시 돌리지 않는다).
+- 기존 DB의 접속 정보는 기존 앱의 설정 파일(`%APPDATA%\WorkLog\config.json`)에 있다. 값을 화면이나 로그에 출력하지 않는다.
 - 프론트엔드: `cd frontend && npm run build`, `npm test`, `npm run lint`
 - 서버를 띄워 확인했으면 끝난 뒤 반드시 종료한다 (8080, 5173).
